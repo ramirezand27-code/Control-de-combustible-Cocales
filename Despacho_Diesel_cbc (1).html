@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Registro de Despacho Diésel · cbc</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --ink:#141414;
+  --ink-2:#4a4a4a;
+  --line:#d8d5cf;
+  --paper:#f2f0eb;
+  --card:#ffffff;
+  --rojo:#E1251B;
+  --verde:#1f7a4d;
+  --ambar:#b8860b;
+  --radius:6px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  font-size:15px;
+  line-height:1.45;
+  padding-bottom:90px;
+}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px}
+
+/* ---------- Encabezado ---------- */
+header{
+  background:var(--ink);
+  color:#fff;
+  padding:16px 0 14px;
+  border-bottom:4px solid var(--rojo);
+}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.marca{display:flex;align-items:center;gap:11px}
+.logo{width:34px;height:34px;flex:none}
+.titulo{
+  font-family:'Barlow Condensed',sans-serif;
+  font-weight:700;font-size:22px;line-height:1;
+  letter-spacing:.02em;text-transform:uppercase;
+}
+.subtitulo{font-size:11px;color:#9c9c9c;letter-spacing:.09em;text-transform:uppercase;margin-top:3px}
+.contador{
+  font-family:'Roboto Mono',monospace;text-align:right;font-size:11px;color:#9c9c9c;
+  letter-spacing:.05em;text-transform:uppercase;
+}
+.contador b{display:block;font-size:26px;color:#fff;font-weight:500;line-height:1.1}
+
+/* ---------- Pestañas ---------- */
+nav{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+nav .wrap{display:flex;gap:0}
+nav button{
+  flex:1;background:none;border:none;padding:13px 4px 11px;cursor:pointer;
+  font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:600;
+  letter-spacing:.05em;text-transform:uppercase;color:#8a8a8a;
+  border-bottom:3px solid transparent;transition:.15s;
+}
+nav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--rojo)}
+nav button:focus-visible{outline:2px solid var(--rojo);outline-offset:-2px}
+
+section[hidden]{display:none}
+
+/* ---------- Bloques ---------- */
+.bloque{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px;margin-top:14px;
+}
+.bloque h2{
+  font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:700;
+  letter-spacing:.1em;text-transform:uppercase;margin:0 0 3px;
+}
+.bloque h2 .num{color:var(--rojo);margin-right:7px;font-family:'Roboto Mono',monospace;font-size:12px}
+.ayuda{font-size:12px;color:var(--ink-2);margin:0 0 13px}
+
+.grid{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+.col-full{grid-column:1/-1}
+@media(max-width:520px){.grid{grid-template-columns:1fr}}
+
+label{display:block;font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-2);margin-bottom:5px}
+label .req{color:var(--rojo)}
+input,select,textarea{
+  width:100%;padding:11px 12px;font-size:16px;font-family:inherit;color:var(--ink);
+  background:#fbfaf8;border:1px solid var(--line);border-radius:var(--radius);
+}
+input[type="number"]{font-family:'Roboto Mono',monospace}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ink);background:#fff}
+input.error,canvas.error{border-color:var(--rojo);background:#fdf3f2}
+
+/* ---------- Firmas ---------- */
+.firma{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
+.firma:first-of-type{border-top:none;padding-top:0;margin-top:0}
+.firma-cab{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.firma-rol{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:15px;letter-spacing:.06em;text-transform:uppercase}
+.limpiar{background:none;border:none;color:var(--rojo);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;padding:4px 0}
+canvas{
+  width:100%;height:130px;display:block;background:#fff;
+  border:1px solid var(--line);border-radius:var(--radius);touch-action:none;cursor:crosshair;
+}
+.pie-firma{display:flex;align-items:center;gap:7px;font-size:11px;color:#9a9a9a;margin-top:5px;letter-spacing:.05em;text-transform:uppercase}
+.pie-firma .punto{width:7px;height:7px;border-radius:50%;background:var(--line);flex:none}
+.firma.lista .punto{background:var(--verde)}
+.firma.lista .estado{color:var(--verde)}
+
+/* ---------- Barra inferior ---------- */
+.barra{
+  position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);
+  padding:11px 14px;padding-bottom:calc(11px + env(safe-area-inset-bottom));z-index:30;
+}
+.barra .wrap{display:flex;gap:9px;padding:0}
+.btn{
+  flex:1;padding:14px 12px;border:none;border-radius:var(--radius);cursor:pointer;
+  font-family:'Barlow Condensed',sans-serif;font-size:17px;font-weight:700;
+  letter-spacing:.07em;text-transform:uppercase;transition:.15s;
+}
+.btn-rojo{background:var(--rojo);color:#fff}
+.btn-rojo:active{background:#b81c14}
+.btn-linea{background:#fff;color:var(--ink);border:1px solid var(--line);flex:0 0 auto;padding:14px 18px}
+.btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+/* ---------- Historial ---------- */
+.filtros{display:flex;gap:9px;align-items:flex-end;margin-top:14px;flex-wrap:wrap}
+.filtros>div{flex:1;min-width:140px}
+.registro{
+  background:var(--card);border:1px solid var(--line);border-left:3px solid var(--rojo);
+  border-radius:var(--radius);padding:13px 14px;margin-top:10px;
+}
+.registro-cab{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.registro-id{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:19px;letter-spacing:.03em}
+.registro-hora{font-family:'Roboto Mono',monospace;font-size:11px;color:#9a9a9a}
+.registro-datos{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:9px;margin-top:10px;
+}
+.dato .k{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#9a9a9a}
+.dato .v{font-family:'Roboto Mono',monospace;font-size:14px;font-weight:500;margin-top:1px}
+.registro-pie{display:flex;gap:8px;margin-top:11px;padding-top:10px;border-top:1px solid var(--line)}
+.mini{
+  background:none;border:1px solid var(--line);border-radius:4px;padding:6px 11px;cursor:pointer;
+  font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-2);
+}
+.mini.peligro{color:var(--rojo);border-color:#f0c9c6}
+.vacio{text-align:center;padding:44px 20px;color:#9a9a9a;font-size:14px}
+.vacio .icono{font-size:30px;opacity:.35;margin-bottom:8px}
+
+.totales{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);
+  border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin-top:14px;
+}
+.total{background:#fff;padding:12px 10px;text-align:center}
+.total .k{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#9a9a9a}
+.total .v{font-family:'Barlow Condensed',sans-serif;font-size:25px;font-weight:700;line-height:1.1;margin-top:2px}
+
+/* ---------- Avisos ---------- */
+.aviso{
+  position:fixed;left:50%;transform:translateX(-50%) translateY(-90px);
+  top:14px;z-index:60;background:var(--ink);color:#fff;padding:12px 20px;border-radius:var(--radius);
+  font-size:14px;font-weight:500;box-shadow:0 8px 26px rgba(0,0,0,.28);transition:transform .28s;
+  max-width:92vw;text-align:center;
+}
+.aviso.ver{transform:translateX(-50%) translateY(0)}
+.aviso.ok{background:var(--verde)}
+.aviso.mal{background:var(--rojo)}
+
+.nota{font-size:12px;color:var(--ink-2);background:#fff;border:1px solid var(--line);
+  border-left:3px solid var(--ambar);border-radius:var(--radius);padding:11px 13px;margin-top:14px}
+
+@media print{body{background:#fff}nav,.barra,header{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="marca">
+      <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+        <g fill="#fff">
+          <path d="M20 5 L23.5 14 L20 18 L16.5 14 Z"/>
+          <path d="M35 20 L26 23.5 L22 20 L26 16.5 Z"/>
+          <path d="M20 35 L16.5 26 L20 22 L23.5 26 Z"/>
+          <path d="M5 20 L14 16.5 L18 20 L14 23.5 Z"/>
+        </g>
+      </svg>
+      <div>
+        <div class="titulo">Despacho Diésel</div>
+        <div class="subtitulo">Agencia Cocales · Bodega</div>
+      </div>
+    </div>
+    <div class="contador">
+      <b id="galonesHoy">0</b>
+      galones hoy
+    </div>
+  </div>
+</header>
+
+<nav class="wrap-nav">
+  <div class="wrap">
+    <button id="tabForm" aria-selected="true" onclick="verPestana('form')">Nuevo despacho</button>
+    <button id="tabHist" aria-selected="false" onclick="verPestana('hist')">Historial</button>
+  </div>
+</nav>
+
+<!-- ============ FORMULARIO ============ -->
+<section id="secForm" class="wrap">
+
+  <div class="bloque">
+    <h2><span class="num">01</span>Datos del vehículo</h2>
+    <p class="ayuda">Encabezado de la boleta. Se guarda tal como se escribe.</p>
+    <div class="grid">
+      <div>
+        <label for="fecha">Fecha <span class="req">*</span></label>
+        <input type="date" id="fecha">
+      </div>
+      <div>
+        <label for="hora">Hora <span class="req">*</span></label>
+        <input type="time" id="hora">
+      </div>
+      <div>
+        <label for="vehiculo">ID de vehículo <span class="req">*</span></label>
+        <input type="text" id="vehiculo" placeholder="Ej. C-4521" autocomplete="off">
+      </div>
+      <div>
+        <label for="centro">Centro de costo</label>
+        <input type="text" id="centro" placeholder="Ej. 4102-Cocales" autocomplete="off">
+      </div>
+      <div>
+        <label for="combustible">Combustible</label>
+        <select id="combustible">
+          <option>Diésel</option>
+          <option>Gas propano</option>
+        </select>
+      </div>
+      <div class="col-full">
+        <label for="piloto">Nombre del piloto <span class="req">*</span></label>
+        <input type="text" id="piloto" placeholder="Nombre completo" autocomplete="off">
+      </div>
+    </div>
+  </div>
+
+  <div class="bloque">
+    <h2><span class="num">02</span>Despacho</h2>
+    <p class="ayuda">Galones y kilometraje del vehículo al momento del fulleo.</p>
+    <div class="grid">
+      <div>
+        <label for="galones">Galones despachados <span class="req">*</span></label>
+        <input type="number" id="galones" step="0.01" min="0" placeholder="0.00" inputmode="decimal">
+      </div>
+      <div>
+        <label for="km">Kilometraje del vehículo <span class="req">*</span></label>
+        <input type="number" id="km" step="1" min="0" placeholder="0" inputmode="numeric">
+      </div>
+    </div>
+  </div>
+
+  <div class="bloque">
+    <h2><span class="num">03</span>Lectura de bomba (reloj)</h2>
+    <p class="ayuda">Los galones de la bomba se calculan solos al escribir las dos lecturas.</p>
+    <div class="grid">
+      <div>
+        <label for="horoIni">Horómetro inicial</label>
+        <input type="number" id="horoIni" step="0.01" min="0" placeholder="0.00" inputmode="decimal">
+      </div>
+      <div>
+        <label for="horoFin">Horómetro final</label>
+        <input type="number" id="horoFin" step="0.01" min="0" placeholder="0.00" inputmode="decimal">
+      </div>
+      <div class="col-full">
+        <label for="horoDif">Galones según bomba</label>
+        <input type="text" id="horoDif" readonly value="0.00" style="background:#f2f0eb;font-family:'Roboto Mono',monospace">
+      </div>
+    </div>
+  </div>
+
+  <div class="bloque">
+    <h2><span class="num">04</span>Firmas</h2>
+    <p class="ayuda">Firme con el dedo o con lápiz óptico dentro del recuadro.</p>
+
+    <div class="firma" id="fRecibe">
+      <div class="firma-cab">
+        <span class="firma-rol">Quien recibe</span>
+        <button class="limpiar" type="button" onclick="limpiarFirma('recibe')">Borrar</button>
+      </div>
+      <label for="nRecibe" style="margin-top:2px">Nombre <span class="req">*</span></label>
+      <input type="text" id="nRecibe" placeholder="Nombre de quien recibe" autocomplete="off" style="margin-bottom:8px">
+      <canvas id="cRecibe"></canvas>
+      <div class="pie-firma"><span class="punto"></span><span class="estado">Sin firmar</span></div>
+    </div>
+
+    <div class="firma" id="fDespacha">
+      <div class="firma-cab">
+        <span class="firma-rol">Quien despacha</span>
+        <button class="limpiar" type="button" onclick="limpiarFirma('despacha')">Borrar</button>
+      </div>
+      <label for="nDespacha" style="margin-top:2px">Nombre <span class="req">*</span></label>
+      <input type="text" id="nDespacha" placeholder="Nombre de quien despacha" autocomplete="off" style="margin-bottom:8px">
+      <canvas id="cDespacha"></canvas>
+      <div class="pie-firma"><span class="punto"></span><span class="estado">Sin firmar</span></div>
+    </div>
+
+    <div class="firma" id="fCos">
+      <div class="firma-cab">
+        <span class="firma-rol">COB</span>
+        <button class="limpiar" type="button" onclick="limpiarFirma('cos')">Borrar</button>
+      </div>
+      <label for="nCos" style="margin-top:2px">Nombre</label>
+      <input type="text" id="nCos" value="Franklin Ramírez" autocomplete="off" style="margin-bottom:8px">
+      <canvas id="cCos"></canvas>
+      <div class="pie-firma"><span class="punto"></span><span class="estado">Sin firmar</span></div>
+    </div>
+  </div>
+
+  <div class="bloque">
+    <h2><span class="num">05</span>Autorización</h2>
+    <div class="grid">
+      <div class="col-full">
+        <label for="autorizado">Autorizado por</label>
+        <input type="text" id="autorizado" placeholder="Nombre de quien autoriza" autocomplete="off">
+      </div>
+      <div class="col-full">
+        <label for="obs">Observaciones</label>
+        <textarea id="obs" rows="2" placeholder="Opcional"></textarea>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HISTORIAL ============ -->
+<section id="secHist" class="wrap" hidden>
+  <div class="filtros">
+    <div>
+      <label for="fDesde">Desde</label>
+      <input type="date" id="fDesde" onchange="pintarHistorial()">
+    </div>
+    <div>
+      <label for="fHasta">Hasta</label>
+      <input type="date" id="fHasta" onchange="pintarHistorial()">
+    </div>
+    <div>
+      <label for="fBusca">Buscar vehículo o piloto</label>
+      <input type="text" id="fBusca" placeholder="Ej. C-4521" oninput="pintarHistorial()">
+    </div>
+  </div>
+
+  <div class="totales">
+    <div class="total"><div class="k">Despachos</div><div class="v" id="tDesp">0</div></div>
+    <div class="total"><div class="k">Galones</div><div class="v" id="tGal">0</div></div>
+    <div class="total"><div class="k">Vehículos</div><div class="v" id="tVeh">0</div></div>
+  </div>
+
+  <div id="lista"></div>
+
+  <div class="nota">
+    <b>Respaldo:</b> guarde el archivo de respaldo (.json) en su carpeta de nube. Ese archivo conserva también las firmas y se puede volver a cargar en cualquier equipo o navegador.
+  </div>
+</section>
+
+<div class="barra">
+  <div class="wrap">
+    <button class="btn btn-rojo" id="btnPrincipal" onclick="guardar()">Guardar despacho</button>
+    <button class="btn btn-linea" onclick="menu()">···</button>
+  </div>
+</div>
+
+<div class="aviso" id="aviso"></div>
+
+<script>
+/* ================= Almacenamiento ================= */
+const CLAVE='cbc_despacho_diesel_v1';
+let registros=[];
+const memoria={};
+
+function leerCrudo(){
+  try{const v=localStorage.getItem(CLAVE);return v;}catch(e){return memoria[CLAVE]||null;}
+}
+function escribirCrudo(v){
+  try{localStorage.setItem(CLAVE,v);}catch(e){memoria[CLAVE]=v;}
+}
+function cargar(){
+  const v=leerCrudo();
+  registros=v?JSON.parse(v):[];
+}
+function persistir(){
+  try{escribirCrudo(JSON.stringify(registros));}
+  catch(e){aviso('No se pudo guardar. Exporte un respaldo y libere espacio.','mal');}
+}
+
+/* ================= Utilidades ================= */
+function $(id){return document.getElementById(id);}
+function aviso(txt,tipo){
+  const a=$('aviso');a.textContent=txt;a.className='aviso ver '+(tipo||'');
+  clearTimeout(a._t);a._t=setTimeout(()=>a.className='aviso '+(tipo||''),3200);
+}
+function hoyISO(){const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);}
+function horaAhora(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+function num(v){const n=parseFloat(v);return isNaN(n)?0:n;}
+function fmt(n,d){return n.toLocaleString('es-GT',{minimumFractionDigits:d,maximumFractionDigits:d});}
+
+/* ================= Firmas ================= */
+const firmas={};
+function iniciarFirma(clave,idCanvas,idCaja){
+  const c=$(idCanvas),ctx=c.getContext('2d');
+  const est={canvas:c,ctx:ctx,pintada:false,caja:$(idCaja),trazos:[]};
+  function ajustar(){
+    const guardado=est.pintada?c.toDataURL():null;
+    const r=c.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+    c.width=r.width*dpr;c.height=r.height*dpr;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.lineWidth=2.2;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#141414';
+    if(guardado){const img=new Image();img.onload=()=>ctx.drawImage(img,0,0,r.width,r.height);img.src=guardado;}
+  }
+  setTimeout(ajustar,60);
+  window.addEventListener('resize',()=>setTimeout(ajustar,60));
+
+  let pintando=false;
+  function pos(e){
+    const r=c.getBoundingClientRect();
+    const p=e.touches?e.touches[0]:e;
+    return{x:p.clientX-r.left,y:p.clientY-r.top};
+  }
+  function inicio(e){e.preventDefault();pintando=true;const p=pos(e);ctx.beginPath();ctx.moveTo(p.x,p.y);}
+  function mover(e){
+    if(!pintando)return;e.preventDefault();
+    const p=pos(e);ctx.lineTo(p.x,p.y);ctx.stroke();
+    if(!est.pintada){est.pintada=true;est.caja.classList.add('lista');est.caja.querySelector('.estado').textContent='Firmado';c.classList.remove('error');}
+  }
+  function fin(e){if(pintando){pintando=false;}}
+  c.addEventListener('mousedown',inicio);c.addEventListener('mousemove',mover);
+  window.addEventListener('mouseup',fin);
+  c.addEventListener('touchstart',inicio,{passive:false});
+  c.addEventListener('touchmove',mover,{passive:false});
+  c.addEventListener('touchend',fin);
+  firmas[clave]=est;
+}
+function limpiarFirma(clave){
+  const e=firmas[clave];
+  e.ctx.clearRect(0,0,e.canvas.width,e.canvas.height);
+  e.pintada=false;e.caja.classList.remove('lista');
+  e.caja.querySelector('.estado').textContent='Sin firmar';
+}
+function dataFirma(clave){
+  const e=firmas[clave];
+  if(!e.pintada)return '';
+  // Reduce el peso: se exporta a 420px de ancho
+  const tmp=document.createElement('canvas');
+  const escala=420/e.canvas.width;
+  tmp.width=420;tmp.height=Math.round(e.canvas.height*escala);
+  const t=tmp.getContext('2d');
+  t.fillStyle='#fff';t.fillRect(0,0,tmp.width,tmp.height);
+  t.drawImage(e.canvas,0,0,tmp.width,tmp.height);
+  return tmp.toDataURL('image/jpeg',0.6);
+}
+
+/* ================= Pestañas ================= */
+function verPestana(cual){
+  const esForm=cual==='form';
+  $('secForm').hidden=!esForm;$('secHist').hidden=esForm;
+  $('tabForm').setAttribute('aria-selected',esForm);
+  $('tabHist').setAttribute('aria-selected',!esForm);
+  $('btnPrincipal').textContent=esForm?'Guardar despacho':'Exportar a Excel';
+  $('btnPrincipal').onclick=esForm?guardar:exportarExcel;
+  if(!esForm)pintarHistorial();
+  window.scrollTo(0,0);
+}
+
+/* ================= Guardar ================= */
+function guardar(){
+  const obligatorios=[['fecha','Fecha'],['hora','Hora'],['vehiculo','ID de vehículo'],
+    ['piloto','Nombre del piloto'],['galones','Galones'],['km','Kilometraje'],
+    ['nRecibe','Nombre de quien recibe'],['nDespacha','Nombre de quien despacha']];
+  let falta=null;
+  obligatorios.forEach(([id,nom])=>{
+    const el=$(id);
+    if(!el.value.trim()){el.classList.add('error');if(!falta)falta=[el,nom];}
+    else el.classList.remove('error');
+  });
+  if(falta){falta[0].scrollIntoView({block:'center',behavior:'smooth'});aviso('Falta completar: '+falta[1],'mal');return;}
+
+  if(!firmas.recibe.pintada||!firmas.despacha.pintada){
+    const f=!firmas.recibe.pintada?firmas.recibe:firmas.despacha;
+    f.canvas.classList.add('error');
+    f.canvas.scrollIntoView({block:'center',behavior:'smooth'});
+    aviso('Faltan las firmas de quien recibe y quien despacha','mal');return;
+  }
+
+  const r={
+    id:Date.now(),
+    fecha:$('fecha').value,hora:$('hora').value,
+    ruta:$('ruta').value.trim(),vehiculo:$('vehiculo').value.trim().toUpperCase(),
+    centro:$('centro').value.trim(),combustible:$('combustible').value,
+    piloto:$('piloto').value.trim(),
+    galones:num($('galones').value),km:num($('km').value),
+    horoIni:num($('horoIni').value),horoFin:num($('horoFin').value),
+    horoDif:num($('horoIni').value||$('horoFin').value)?num($('horoFin').value)-num($('horoIni').value):0,
+    nRecibe:$('nRecibe').value.trim(),nDespacha:$('nDespacha').value.trim(),nCos:$('nCos').value.trim(),
+    autorizado:$('autorizado').value.trim(),obs:$('obs').value.trim(),
+    firmaRecibe:dataFirma('recibe'),firmaDespacha:dataFirma('despacha'),firmaCos:dataFirma('cos')
+  };
+  registros.push(r);persistir();
+  limpiarFormulario();
+  actualizarContador();
+  aviso('Despacho guardado · '+r.vehiculo+' · '+fmt(r.galones,2)+' gal','ok');
+}
+
+function limpiarFormulario(){
+  ['vehiculo','centro','piloto','galones','km','horoIni','horoFin','nRecibe','nDespacha','obs']
+    .forEach(id=>{$(id).value='';$(id).classList.remove('error');});
+  $('horoDif').value='0.00';
+  $('hora').value=horaAhora();
+  $('nCos').value='Franklin Ramírez';
+  ['recibe','despacha','cos'].forEach(limpiarFirma);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ================= Historial ================= */
+function filtrados(){
+  const d=$('fDesde').value,h=$('fHasta').value,b=$('fBusca').value.trim().toLowerCase();
+  return registros.filter(r=>{
+    if(d&&r.fecha<d)return false;
+    if(h&&r.fecha>h)return false;
+    if(b&&!(r.vehiculo.toLowerCase().includes(b)||r.piloto.toLowerCase().includes(b)))return false;
+    return true;
+  }).sort((a,b2)=>(b2.fecha+b2.hora).localeCompare(a.fecha+a.hora));
+}
+function pintarHistorial(){
+  const lista=filtrados(),cont=$('lista');
+  $('tDesp').textContent=lista.length;
+  $('tGal').textContent=fmt(lista.reduce((s,r)=>s+r.galones,0),2);
+  $('tVeh').textContent=new Set(lista.map(r=>r.vehiculo)).size;
+  if(!lista.length){
+    cont.innerHTML='<div class="vacio"><div class="icono">◇</div>No hay despachos en este rango.</div>';return;
+  }
+  cont.innerHTML=lista.map(r=>`
+    <div class="registro">
+      <div class="registro-cab">
+        <span class="registro-id">${r.vehiculo}${r.ruta?' · Ruta '+r.ruta:''}</span>
+        <span class="registro-hora">${r.fecha} ${r.hora}</span>
+      </div>
+      <div style="font-size:13px;color:var(--ink-2);margin-top:2px">${r.piloto}</div>
+      <div class="registro-datos">
+        <div class="dato"><div class="k">Galones</div><div class="v">${fmt(r.galones,2)}</div></div>
+        <div class="dato"><div class="k">Kilometraje</div><div class="v">${fmt(r.km,0)}</div></div>
+        <div class="dato"><div class="k">Bomba</div><div class="v">${fmt(r.horoDif,2)}</div></div>
+        <div class="dato"><div class="k">Combustible</div><div class="v" style="font-size:12px">${r.combustible}</div></div>
+      </div>
+      <div class="registro-pie">
+        <button class="mini" onclick="verBoleta(${r.id})">Ver boleta</button>
+        <button class="mini peligro" onclick="borrar(${r.id})">Eliminar</button>
+      </div>
+    </div>`).join('');
+}
+function borrar(id){
+  if(!confirm('¿Eliminar este despacho? No se puede deshacer.'))return;
+  registros=registros.filter(r=>r.id!==id);persistir();pintarHistorial();actualizarContador();
+  aviso('Despacho eliminado');
+}
+
+/* ================= Boleta imprimible ================= */
+function verBoleta(id){
+  const r=registros.find(x=>x.id===id);if(!r)return;
+  const f=(d,rol,nom)=>`<div class="fb"><div class="fbimg">${d?`<img src="${d}">`:''}</div>
+    <div class="fbl">${nom||'—'}</div><div class="fbr">${rol}</div></div>`;
+  const w=window.open('','_blank');
+  if(!w){aviso('Permita las ventanas emergentes para ver la boleta','mal');return;}
+  w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
+  <title>Despacho ${r.vehiculo} ${r.fecha}</title><style>
+  body{font-family:Arial,Helvetica,sans-serif;color:#141414;max-width:720px;margin:24px auto;padding:0 20px;font-size:13px}
+  h1{font-size:17px;letter-spacing:.06em;text-transform:uppercase;text-align:center;margin:0 0 4px}
+  .sub{text-align:center;color:#777;font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:18px}
+  table{width:100%;border-collapse:collapse;margin-bottom:14px}
+  td,th{border:1px solid #bbb;padding:7px 9px;text-align:left;font-size:12px}
+  th{background:#f0efec;font-size:10px;letter-spacing:.06em;text-transform:uppercase;width:34%}
+  .firmas{display:flex;gap:14px;margin-top:26px}
+  .fb{flex:1;text-align:center}
+  .fbimg{height:70px;display:flex;align-items:flex-end;justify-content:center}
+  .fbimg img{max-height:70px;max-width:100%}
+  .fbl{border-top:1px solid #141414;padding-top:5px;font-size:12px}
+  .fbr{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#777;margin-top:2px}
+  @media print{body{margin:0}}
+  </style></head><body>
+  <h1>Registro de despacho de ${r.combustible}</h1>
+  <div class="sub">Agencia Cocales · Embotelladora La Mariposa, S.A.</div>
+  <table>
+    <tr><th>Fecha y hora</th><td>${r.fecha} · ${r.hora}</td></tr>
+    <tr><th>No. de ruta</th><td>${r.ruta||'—'}</td></tr>
+    <tr><th>ID de vehículo</th><td>${r.vehiculo}</td></tr>
+    <tr><th>Centro de costo</th><td>${r.centro||'—'}</td></tr>
+    <tr><th>Nombre del piloto</th><td>${r.piloto}</td></tr>
+    <tr><th>Galones despachados</th><td>${fmt(r.galones,2)}</td></tr>
+    <tr><th>Kilometraje del vehículo</th><td>${fmt(r.km,0)}</td></tr>
+    <tr><th>Horómetro inicial / final</th><td>${fmt(r.horoIni,2)} / ${fmt(r.horoFin,2)}</td></tr>
+    <tr><th>Galones según bomba</th><td>${fmt(r.horoDif,2)}</td></tr>
+    <tr><th>Autorizado por</th><td>${r.autorizado||'—'}</td></tr>
+    <tr><th>Observaciones</th><td>${r.obs||'—'}</td></tr>
+  </table>
+  <div class="firmas">
+    ${f(r.firmaRecibe,'Quien recibe',r.nRecibe)}
+    ${f(r.firmaDespacha,'Quien despacha',r.nDespacha)}
+    ${f(r.firmaCos,'COB',r.nCos)}
+  </div>
+  </body></html>`);
+  w.document.close();
+  setTimeout(()=>w.print(),400);
+}
+
+/* ================= Exportar ================= */
+function exportarExcel(){
+  const lista=filtrados();
+  if(!lista.length){aviso('No hay despachos para exportar','mal');return;}
+  if(typeof XLSX==='undefined'){exportarCSV(lista);return;}
+
+  const filas=lista.slice().sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora)).map(r=>({
+    'Fecha':r.fecha,'Hora':r.hora,'No. ruta':r.ruta,'ID vehículo':r.vehiculo,
+    'Centro de costo':r.centro,'Combustible':r.combustible,'Nombre piloto':r.piloto,
+    'Galones despachados':r.galones,'Kilometraje':r.km,
+    'Horómetro inicial':r.horoIni,'Horómetro final':r.horoFin,'Galones bomba':r.horoDif,
+    'Nombre quien recibe':r.nRecibe,'Firma recibe':r.firmaRecibe?'Firmado':'Sin firma',
+    'Nombre quien despacha':r.nDespacha,'Firma despacha':r.firmaDespacha?'Firmado':'Sin firma',
+    'Nombre COB':r.nCos,'Firma COB':r.firmaCos?'Firmado':'Sin firma',
+    'Autorizado por':r.autorizado,'Observaciones':r.obs
+  }));
+  const h1=XLSX.utils.json_to_sheet(filas);
+  h1['!cols']=[{wch:11},{wch:7},{wch:9},{wch:13},{wch:16},{wch:13},{wch:26},{wch:19},{wch:12},
+    {wch:16},{wch:15},{wch:13},{wch:24},{wch:12},{wch:24},{wch:13},{wch:22},{wch:11},{wch:22},{wch:28}];
+  h1['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:filas.length,c:19}})};
+  h1['!freeze']={xSplit:0,ySplit:1};
+
+  // Resumen por vehículo
+  const porVeh={};
+  lista.forEach(r=>{
+    const k=r.vehiculo;
+    if(!porVeh[k])porVeh[k]={'ID vehículo':k,'Despachos':0,'Galones totales':0,'Km mínimo':r.km,'Km máximo':r.km};
+    porVeh[k]['Despachos']++;porVeh[k]['Galones totales']+=r.galones;
+    porVeh[k]['Km mínimo']=Math.min(porVeh[k]['Km mínimo'],r.km);
+    porVeh[k]['Km máximo']=Math.max(porVeh[k]['Km máximo'],r.km);
+  });
+  const resumen=Object.values(porVeh).map(v=>({...v,
+    'Km recorridos':v['Km máximo']-v['Km mínimo'],
+    'Km por galón':v['Galones totales']?+((v['Km máximo']-v['Km mínimo'])/v['Galones totales']).toFixed(2):0
+  })).sort((a,b)=>b['Galones totales']-a['Galones totales']);
+  const h2=XLSX.utils.json_to_sheet(resumen);
+  h2['!cols']=[{wch:14},{wch:11},{wch:16},{wch:12},{wch:12},{wch:15},{wch:14}];
+
+  const libro=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(libro,h1,'Despachos');
+  XLSX.utils.book_append_sheet(libro,h2,'Resumen por vehículo');
+  const per=lista[0].fecha.slice(0,7);
+  XLSX.writeFile(libro,'Despacho_Diesel_Cocales_'+per+'.xlsx');
+  aviso(filas.length+' despachos exportados a Excel','ok');
+}
+function exportarCSV(lista){
+  const cab=['Fecha','Hora','No. ruta','ID vehículo','Centro de costo','Combustible','Nombre piloto',
+    'Galones despachados','Kilometraje','Horómetro inicial','Horómetro final','Galones bomba',
+    'Nombre quien recibe','Firma recibe','Nombre quien despacha','Firma despacha','Nombre COB','Firma COB',
+    'Autorizado por','Observaciones'];
+  const esc=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  const cuerpo=lista.map(r=>[r.fecha,r.hora,r.ruta,r.vehiculo,r.centro,r.combustible,r.piloto,r.galones,r.km,
+    r.horoIni,r.horoFin,r.horoDif,r.nRecibe,r.firmaRecibe?'Firmado':'Sin firma',r.nDespacha,
+    r.firmaDespacha?'Firmado':'Sin firma',r.nCos,r.firmaCos?'Firmado':'Sin firma',r.autorizado,r.obs].map(esc).join(';'));
+  descargar('\uFEFF'+[cab.map(esc).join(';')].concat(cuerpo).join('\n'),
+    'Despacho_Diesel_Cocales.csv','text/csv;charset=utf-8');
+  aviso('Exportado en CSV (ábralo con Excel)','ok');
+}
+function descargar(txt,nombre,tipo){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([txt],{type:tipo}));
+  a.download=nombre;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+}
+function exportarRespaldo(){
+  if(!registros.length){aviso('No hay nada que respaldar','mal');return;}
+  descargar(JSON.stringify(registros),'Respaldo_Despacho_Diesel_'+hoyISO()+'.json','application/json');
+  aviso('Respaldo descargado. Guárdelo en la nube.','ok');
+}
+function importarRespaldo(){
+  const inp=document.createElement('input');inp.type='file';inp.accept='.json';
+  inp.onchange=e=>{
+    const f=e.target.files[0];if(!f)return;
+    const lector=new FileReader();
+    lector.onload=ev=>{
+      try{
+        const datos=JSON.parse(ev.target.result);
+        if(!Array.isArray(datos))throw 0;
+        const ids=new Set(registros.map(r=>r.id));
+        const nuevos=datos.filter(r=>!ids.has(r.id));
+        registros=registros.concat(nuevos);persistir();pintarHistorial();actualizarContador();
+        aviso(nuevos.length+' despachos agregados desde el respaldo','ok');
+      }catch(err){aviso('El archivo no es un respaldo válido','mal');}
+    };
+    lector.readAsText(f);
+  };
+  inp.click();
+}
+function menu(){
+  const op=prompt('Escriba una opción:\n\n1 · Exportar a Excel\n2 · Descargar respaldo (.json)\n3 · Cargar respaldo (.json)\n4 · Borrar todos los despachos');
+  if(op==='1')exportarExcel();
+  else if(op==='2')exportarRespaldo();
+  else if(op==='3')importarRespaldo();
+  else if(op==='4'){
+    if(confirm('Se eliminarán TODOS los despachos guardados. ¿Continuar?')&&
+       confirm('Confirme otra vez. Descargue antes un respaldo si lo necesita.')){
+      registros=[];persistir();pintarHistorial();actualizarContador();aviso('Registros eliminados');
+    }
+  }
+}
+
+/* ================= Inicio ================= */
+function actualizarContador(){
+  const h=hoyISO();
+  $('galonesHoy').textContent=fmt(registros.filter(r=>r.fecha===h).reduce((s,r)=>s+r.galones,0),1);
+}
+function calcularBomba(){
+  const d=num($('horoFin').value)-num($('horoIni').value);
+  $('horoDif').value=fmt(d,2);
+}
+['horoIni','horoFin'].forEach(id=>$(id).addEventListener('input',calcularBomba));
+
+cargar();
+$('fecha').value=hoyISO();
+$('hora').value=horaAhora();
+const primerDia=hoyISO().slice(0,8)+'01';
+$('fDesde').value=primerDia;$('fHasta').value=hoyISO();
+iniciarFirma('recibe','cRecibe','fRecibe');
+iniciarFirma('despacha','cDespacha','fDespacha');
+iniciarFirma('cos','cCos','fCos');
+actualizarContador();
+</script>
+</body>
+</html>
