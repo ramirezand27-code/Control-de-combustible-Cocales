@@ -506,6 +506,38 @@ function guardar(){
   limpiarFormulario();
   actualizarContador();
   aviso('Despacho guardado · '+r.vehiculo+' · '+fmt(r.galones,2)+' gal','ok');
+  enviarASheets(r);
+}
+
+const SHEETS_URL='https://script.google.com/macros/s/AKfycbxyjcwkGFrSeoMjYxZY0WHfqW5WMsKkJbu-_gPpvWGqq4j3gSBu_9mgMzjVHIba5Pab/exec';
+
+function enviarASheets(r){
+  // Enviamos sin firmas (imágenes muy pesadas) — en Sheets queda "Firmado"
+  const payload=Object.assign({},r,{firmaRecibe:!!r.firmaRecibe,firmaDespacha:!!r.firmaDespacha,firmaCos:!!r.firmaCos});
+  fetch(SHEETS_URL,{method:'POST',body:JSON.stringify(payload)})
+    .then(res=>res.json())
+    .then(data=>{
+      if(data.ok) aviso('✓ Sincronizado con Google Sheets','ok');
+      else console.warn('Sheets error:',data.error);
+    })
+    .catch(()=>{
+      // Sin internet: queda guardado local, se reintenta al exportar
+      console.warn('Sin conexión — registro guardado solo localmente');
+    });
+}
+
+// Al exportar Excel, reintenta subir los registros locales que no llegaron a Sheets
+function sincronizarPendientes(){
+  if(!registros.length)return;
+  let enviados=0;
+  registros.forEach(r=>{
+    const payload=Object.assign({},r,{firmaRecibe:!!r.firmaRecibe,firmaDespacha:!!r.firmaDespacha,firmaCos:!!r.firmaCos});
+    fetch(SHEETS_URL,{method:'POST',body:JSON.stringify(payload)})
+      .then(res=>res.json())
+      .then(d=>{if(d.ok)enviados++;})
+      .catch(()=>{});
+  });
+  setTimeout(()=>{if(enviados>0)aviso(enviados+' registros sincronizados con Sheets','ok');},3000);
 }
 
 function limpiarFormulario(){
@@ -697,12 +729,13 @@ function importarRespaldo(){
   inp.click();
 }
 function menu(){
-  const op=prompt('Escriba una opción:\n\n1 · Exportar a Excel\n2 · Descargar respaldo (.json)\n3 · Cargar respaldo (.json)\n4 · Borrar todos los despachos');
+  const op=prompt('Escriba una opción:\n\n1 · Exportar a Excel\n2 · Sincronizar todo con Google Sheets\n3 · Descargar respaldo (.json)\n4 · Cargar respaldo (.json)\n5 · Borrar todos los despachos');
   if(op==='1')exportarExcel();
-  else if(op==='2')exportarRespaldo();
-  else if(op==='3')importarRespaldo();
-  else if(op==='4'){
-    if(confirm('Se eliminarán TODOS los despachos guardados. ¿Continuar?')&&
+  else if(op==='2'){aviso('Sincronizando con Google Sheets...','');sincronizarPendientes();}
+  else if(op==='3')exportarRespaldo();
+  else if(op==='4')importarRespaldo();
+  else if(op==='5'){
+    if(confirm('Se eliminarán TODOS los despachos guardados localmente. ¿Continuar?')&&
        confirm('Confirme otra vez. Descargue antes un respaldo si lo necesita.')){
       registros=[];persistir();pintarHistorial();actualizarContador();aviso('Registros eliminados');
     }
