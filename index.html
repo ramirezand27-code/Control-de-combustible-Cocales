@@ -492,7 +492,7 @@ function guardar(){
   const r={
     id:Date.now(),
     fecha:$('fecha').value,hora:$('hora').value,
-    ruta:$('ruta').value.trim(),vehiculo:$('vehiculo').value.trim().toUpperCase(),
+    ruta:'',vehiculo:$('vehiculo').value.trim().toUpperCase(),
     centro:$('centro').value.trim(),combustible:$('combustible').value,
     piloto:$('piloto').value.trim(),
     galones:num($('galones').value),km:num($('km').value),
