@@ -93,6 +93,12 @@ canvas{width:100%;height:150px;display:block;background:#fff;
 
 .filtros{display:flex;gap:9px;align-items:flex-end;margin-top:14px;flex-wrap:wrap}
 .filtros>div{flex:1;min-width:140px}
+.fuente{display:flex;gap:0;margin-top:14px;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:#fff}
+.fuente button{flex:1;background:none;border:none;padding:11px 8px;cursor:pointer;
+  font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:600;
+  letter-spacing:.05em;text-transform:uppercase;color:#8a93a0;transition:.15s}
+.fuente button[aria-pressed="true"]{background:var(--azul);color:#fff}
+.cargando{text-align:center;padding:30px 20px;color:#9aa3ad;font-size:13px}
 .registro{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--azul);
   border-radius:var(--radius);padding:13px 14px;margin-top:10px}
 .registro-cab{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
@@ -231,6 +237,10 @@ canvas{width:100%;height:150px;display:block;background:#fff;
 
 <!-- ============ HISTORIAL ============ -->
 <section id="secHist" class="wrap" hidden>
+  <div class="fuente">
+    <button id="btnLocal" aria-pressed="true" onclick="cambiarFuente('local')">Este dispositivo</button>
+    <button id="btnNube" aria-pressed="false" onclick="cambiarFuente('nube')">Todos los dispositivos</button>
+  </div>
   <div class="filtros">
     <div>
       <label for="fDesde">Desde</label>
@@ -401,7 +411,7 @@ function guardar(){
 const SHEETS_URL='https://script.google.com/macros/s/AKfycbxyjcwkGFrSeoMjYxZY0WHfqW5WMsKkJbu-_gPpvWGqq4j3gSBu_9mgMzjVHIba5Pab/exec';
 
 function enviarASheets(r){
-  const payload=Object.assign({},r,{firmaResp:!!r.firmaResp});
+  const payload=r;
   fetch(SHEETS_URL,{method:'POST',body:JSON.stringify(payload)})
     .then(res=>res.json())
     .then(d=>{if(d.ok)aviso('✓ Sincronizado con Google Sheets','ok');else console.warn('Sheets:',d.error);})
@@ -411,8 +421,7 @@ function sincronizarPendientes(){
   if(!registros.length)return;
   let enviados=0;
   registros.forEach(r=>{
-    const payload=Object.assign({},r,{firmaResp:!!r.firmaResp});
-    fetch(SHEETS_URL,{method:'POST',body:JSON.stringify(payload)})
+    fetch(SHEETS_URL,{method:'POST',body:JSON.stringify(r)})
       .then(res=>res.json()).then(d=>{if(d.ok)enviados++;}).catch(()=>{});
   });
   setTimeout(()=>{if(enviados>0)aviso(enviados+' registros sincronizados con Sheets','ok');},3000);
@@ -427,10 +436,45 @@ function limpiarFormulario(){
   window.scrollTo({top:0,behavior:'smooth'});
 }
 
+/* ================= Fuente de datos ================= */
+let fuente='local', nube=[], nubeCargada=false, cargandoNube=false;
+
+function datosActivos(){return fuente==='local'?registros:nube;}
+
+function cambiarFuente(f){
+  fuente=f;
+  $('btnLocal').setAttribute('aria-pressed',f==='local');
+  $('btnNube').setAttribute('aria-pressed',f==='nube');
+  if(f==='nube'&&!nubeCargada){cargarNube();return;}
+  pintarHistorial();
+}
+
+function cargarNube(){
+  if(cargandoNube)return;
+  cargandoNube=true;
+  $('lista').innerHTML='<div class="cargando">Consultando registros en la nube…</div>';
+  fetch(SHEETS_URL+'?tipo=gas')
+    .then(res=>res.json())
+    .then(d=>{
+      cargandoNube=false;
+      if(!d.ok)throw 0;
+      nube=d.registros||[];nubeCargada=true;
+      pintarHistorial();
+      aviso(nube.length+' registros cargados desde la nube','ok');
+    })
+    .catch(()=>{
+      cargandoNube=false;
+      $('lista').innerHTML='<div class="vacio"><div class="icono">◇</div>No se pudo consultar la nube. Revise su conexión.</div>';
+      aviso('No se pudo consultar la nube','mal');
+    });
+}
+
+function refrescarNube(){nubeCargada=false;cargarNube();}
+
 /* ================= Historial ================= */
 function filtrados(){
   const d=$('fDesde').value,h=$('fHasta').value,b=$('fBusca').value.trim().toLowerCase();
-  return registros.filter(r=>{
+  return datosActivos().filter(r=>{
     if(d&&r.fecha<d)return false;
     if(h&&r.fecha>h)return false;
     if(b&&!(r.equipo.toLowerCase().includes(b)||r.nResp.toLowerCase().includes(b)))return false;
@@ -457,9 +501,13 @@ function pintarHistorial(){
       </div>
       <div class="registro-pie">
         <button class="mini" onclick="verBoleta(${r.id})">Ver boleta</button>
-        <button class="mini peligro" onclick="borrar(${r.id})">Eliminar</button>
+        ${fuente==='local'?`<button class="mini peligro" onclick="borrar(${r.id})">Eliminar</button>`:''}
       </div>
     </div>`).join('');
+  if(fuente==='nube'){
+    cont.innerHTML+='<div style="text-align:center;margin-top:14px">'+
+      '<button class="mini" onclick="refrescarNube()">Actualizar desde la nube</button></div>';
+  }
 }
 function borrar(id){
   if(!confirm('¿Eliminar este despacho? No se puede deshacer.'))return;
@@ -469,7 +517,7 @@ function borrar(id){
 
 /* ================= Boleta imprimible ================= */
 function verBoleta(id){
-  const r=registros.find(x=>x.id===id);if(!r)return;
+  const r=datosActivos().find(x=>x.id===id);if(!r)return;
   const w=window.open('','_blank');
   if(!w){aviso('Permita las ventanas emergentes para ver la boleta','mal');return;}
   w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
