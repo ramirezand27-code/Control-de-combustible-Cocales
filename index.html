@@ -580,7 +580,13 @@ function cargarNube(){
     .then(d=>{
       cargandoNube=false;
       if(!d.ok)throw 0;
-      nube=d.registros||[];nubeCargada=true;
+      nube=(d.registros||[]).map(r=>{
+        r.fecha=String(r.fecha||'').slice(0,10);
+        r.hora=String(r.hora||'').slice(0,5);
+        r.vehiculo=r.vehiculo||'';r.piloto=r.piloto||'';
+        return r;
+      }).filter(r=>r.fecha);
+      nubeCargada=true;
       pintarHistorial();
       aviso(nube.length+' registros cargados desde la nube','ok');
     })
