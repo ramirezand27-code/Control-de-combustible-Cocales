@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Registro de Despacho Gas Propano · cbc</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --ink:#141414;
+  --ink-2:#4a4a4a;
+  --line:#d5d9e0;
+  --paper:#eef1f5;
+  --card:#ffffff;
+  --azul:#0B5FBF;
+  --azul-osc:#08488F;
+  --verde:#1f7a4d;
+  --radius:6px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--paper);color:var(--ink);
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  font-size:15px;line-height:1.45;padding-bottom:90px;
+}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px}
+
+header{background:#0E1A2B;color:#fff;padding:16px 0 14px;border-bottom:4px solid var(--azul)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.marca{display:flex;align-items:center;gap:11px}
+.logo{width:34px;height:34px;flex:none}
+.titulo{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:22px;line-height:1;
+  letter-spacing:.02em;text-transform:uppercase}
+.subtitulo{font-size:11px;color:#93a3b8;letter-spacing:.09em;text-transform:uppercase;margin-top:3px}
+.contador{font-family:'Roboto Mono',monospace;text-align:right;font-size:11px;color:#93a3b8;
+  letter-spacing:.05em;text-transform:uppercase}
+.contador b{display:block;font-size:26px;color:#fff;font-weight:500;line-height:1.1}
+
+nav{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+nav .wrap{display:flex;gap:0}
+nav button{flex:1;background:none;border:none;padding:13px 4px 11px;cursor:pointer;
+  font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:600;
+  letter-spacing:.05em;text-transform:uppercase;color:#8a93a0;
+  border-bottom:3px solid transparent;transition:.15s}
+nav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--azul)}
+nav button:focus-visible{outline:2px solid var(--azul);outline-offset:-2px}
+
+section[hidden]{display:none}
+
+.bloque{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px;margin-top:14px}
+.bloque h2{font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:700;
+  letter-spacing:.1em;text-transform:uppercase;margin:0 0 3px}
+.bloque h2 .num{color:var(--azul);margin-right:7px;font-family:'Roboto Mono',monospace;font-size:12px}
+.ayuda{font-size:12px;color:var(--ink-2);margin:0 0 13px}
+
+.grid{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+.col-full{grid-column:1/-1}
+@media(max-width:520px){.grid{grid-template-columns:1fr}}
+
+label{display:block;font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-2);margin-bottom:5px}
+label .req{color:var(--azul)}
+input,select,textarea{width:100%;padding:11px 12px;font-size:16px;font-family:inherit;color:var(--ink);
+  background:#fafbfc;border:1px solid var(--line);border-radius:var(--radius)}
+input[type="number"]{font-family:'Roboto Mono',monospace}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--azul);background:#fff}
+input.error,select.error,canvas.error{border-color:#c0392b;background:#fdf3f2}
+
+.firma-cab{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.firma-rol{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:15px;letter-spacing:.06em;text-transform:uppercase}
+.limpiar{background:none;border:none;color:var(--azul);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;padding:4px 0}
+canvas{width:100%;height:150px;display:block;background:#fff;
+  border:1px solid var(--line);border-radius:var(--radius);touch-action:none;cursor:crosshair}
+.pie-firma{display:flex;align-items:center;gap:7px;font-size:11px;color:#9aa3ad;margin-top:5px;letter-spacing:.05em;text-transform:uppercase}
+.pie-firma .punto{width:7px;height:7px;border-radius:50%;background:var(--line);flex:none}
+.firma.lista .punto{background:var(--verde)}
+.firma.lista .estado{color:var(--verde)}
+
+.barra{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);
+  padding:11px 14px;padding-bottom:calc(11px + env(safe-area-inset-bottom));z-index:30}
+.barra .wrap{display:flex;gap:9px;padding:0}
+.btn{flex:1;padding:14px 12px;border:none;border-radius:var(--radius);cursor:pointer;
+  font-family:'Barlow Condensed',sans-serif;font-size:17px;font-weight:700;
+  letter-spacing:.07em;text-transform:uppercase;transition:.15s}
+.btn-azul{background:var(--azul);color:#fff}
+.btn-azul:active{background:var(--azul-osc)}
+.btn-linea{background:#fff;color:var(--ink);border:1px solid var(--line);flex:0 0 auto;padding:14px 18px}
+.btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+.filtros{display:flex;gap:9px;align-items:flex-end;margin-top:14px;flex-wrap:wrap}
+.filtros>div{flex:1;min-width:140px}
+.registro{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--azul);
+  border-radius:var(--radius);padding:13px 14px;margin-top:10px}
+.registro-cab{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.registro-id{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:19px;letter-spacing:.03em}
+.registro-hora{font-family:'Roboto Mono',monospace;font-size:11px;color:#9aa3ad}
+.registro-datos{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:9px;margin-top:10px}
+.dato .k{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#9aa3ad}
+.dato .v{font-family:'Roboto Mono',monospace;font-size:14px;font-weight:500;margin-top:1px}
+.registro-pie{display:flex;gap:8px;margin-top:11px;padding-top:10px;border-top:1px solid var(--line)}
+.mini{background:none;border:1px solid var(--line);border-radius:4px;padding:6px 11px;cursor:pointer;
+  font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-2)}
+.mini.peligro{color:#c0392b;border-color:#f0c9c6}
+.vacio{text-align:center;padding:44px 20px;color:#9aa3ad;font-size:14px}
+.vacio .icono{font-size:30px;opacity:.35;margin-bottom:8px}
+
+.totales{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);
+  border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin-top:14px}
+.total{background:#fff;padding:12px 10px;text-align:center}
+.total .k{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#9aa3ad}
+.total .v{font-family:'Barlow Condensed',sans-serif;font-size:25px;font-weight:700;line-height:1.1;margin-top:2px}
+
+.aviso{position:fixed;left:50%;transform:translateX(-50%) translateY(-90px);
+  top:14px;z-index:60;background:#0E1A2B;color:#fff;padding:12px 20px;border-radius:var(--radius);
+  font-size:14px;font-weight:500;box-shadow:0 8px 26px rgba(0,0,0,.28);transition:transform .28s;
+  max-width:92vw;text-align:center}
+.aviso.ver{transform:translateX(-50%) translateY(0)}
+.aviso.ok{background:var(--verde)}
+.aviso.mal{background:#c0392b}
+
+.nota{font-size:12px;color:var(--ink-2);background:#fff;border:1px solid var(--line);
+  border-left:3px solid var(--azul);border-radius:var(--radius);padding:11px 13px;margin-top:14px}
+
+@media print{body{background:#fff}nav,.barra,header{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="marca">
+      <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+        <g fill="#fff">
+          <path d="M20 5 L23.5 14 L20 18 L16.5 14 Z"/>
+          <path d="M35 20 L26 23.5 L22 20 L26 16.5 Z"/>
+          <path d="M20 35 L16.5 26 L20 22 L23.5 26 Z"/>
+          <path d="M5 20 L14 16.5 L18 20 L14 23.5 Z"/>
+        </g>
+      </svg>
+      <div>
+        <div class="titulo">Despacho Gas Propano</div>
+        <div class="subtitulo">Agencia Cocales · Bodega</div>
+      </div>
+    </div>
+    <div class="contador">
+      <b id="galonesHoy">0</b>
+      galones hoy
+    </div>
+  </div>
+</header>
+
+<nav>
+  <div class="wrap">
+    <button id="tabForm" aria-selected="true" onclick="verPestana('form')">Nuevo despacho</button>
+    <button id="tabHist" aria-selected="false" onclick="verPestana('hist')">Historial</button>
+  </div>
+</nav>
+
+<!-- ============ FORMULARIO ============ -->
+<section id="secForm" class="wrap">
+
+  <div class="bloque">
+    <h2><span class="num">01</span>Datos del equipo</h2>
+    <p class="ayuda">Seleccione el montacargas que recibe el gas propano.</p>
+    <div class="grid">
+      <div>
+        <label for="fecha">Fecha <span class="req">*</span></label>
+        <input type="date" id="fecha">
+      </div>
+      <div>
+        <label for="hora">Hora <span class="req">*</span></label>
+        <input type="time" id="hora">
+      </div>
+      <div class="col-full">
+        <label for="equipo">ID del equipo <span class="req">*</span></label>
+        <select id="equipo" onchange="verOtro()">
+          <option value="">Seleccione…</option>
+          <option>MONTACARGAS R8</option>
+          <option>MONTACARGAS R13</option>
+          <option>MONTACARGAS R14</option>
+          <option value="OTRO">Otro equipo…</option>
+        </select>
+      </div>
+      <div class="col-full" id="cajaOtro" style="display:none">
+        <label for="equipoOtro">Escriba el ID del equipo <span class="req">*</span></label>
+        <input type="text" id="equipoOtro" placeholder="Ej. MONTACARGAS R15" autocomplete="off">
+      </div>
+    </div>
+  </div>
+
+  <div class="bloque">
+    <h2><span class="num">02</span>Despacho</h2>
+    <p class="ayuda">Lectura del equipo y galones entregados.</p>
+    <div class="grid">
+      <div>
+        <label for="galones">Galones despachados <span class="req">*</span></label>
+        <input type="number" id="galones" step="0.01" min="0" placeholder="0.00" inputmode="decimal">
+      </div>
+      <div>
+        <label for="km">Kilometraje / horómetro <span class="req">*</span></label>
+        <input type="number" id="km" step="1" min="0" placeholder="0" inputmode="numeric">
+      </div>
+    </div>
+  </div>
+
+  <div class="bloque">
+    <h2><span class="num">03</span>Responsable</h2>
+    <p class="ayuda">Firme con el dedo o con lápiz óptico dentro del recuadro.</p>
+    <div class="firma" id="fResp">
+      <div class="firma-cab">
+        <span class="firma-rol">Firma del responsable</span>
+        <button class="limpiar" type="button" onclick="limpiarFirma('resp')">Borrar</button>
+      </div>
+      <label for="nResp" style="margin-top:2px">Nombre <span class="req">*</span></label>
+      <input type="text" id="nResp" placeholder="Nombre completo" autocomplete="off" style="margin-bottom:8px">
+      <canvas id="cResp"></canvas>
+      <div class="pie-firma"><span class="punto"></span><span class="estado">Sin firmar</span></div>
+    </div>
+  </div>
+
+  <div class="bloque">
+    <h2><span class="num">04</span>Observaciones</h2>
+    <textarea id="obs" rows="2" placeholder="Opcional"></textarea>
+  </div>
+</section>
+
+<!-- ============ HISTORIAL ============ -->
+<section id="secHist" class="wrap" hidden>
+  <div class="filtros">
+    <div>
+      <label for="fDesde">Desde</label>
+      <input type="date" id="fDesde" onchange="pintarHistorial()">
+    </div>
+    <div>
+      <label for="fHasta">Hasta</label>
+      <input type="date" id="fHasta" onchange="pintarHistorial()">
+    </div>
+    <div>
+      <label for="fBusca">Buscar equipo o responsable</label>
+      <input type="text" id="fBusca" placeholder="Ej. R13" oninput="pintarHistorial()">
+    </div>
+  </div>
+
+  <div class="totales">
+    <div class="total"><div class="k">Despachos</div><div class="v" id="tDesp">0</div></div>
+    <div class="total"><div class="k">Galones</div><div class="v" id="tGal">0</div></div>
+    <div class="total"><div class="k">Equipos</div><div class="v" id="tEq">0</div></div>
+  </div>
+
+  <div id="lista"></div>
+
+  <div class="nota">
+    <b>Respaldo:</b> guarde el archivo de respaldo (.json) en su carpeta de nube. Ese archivo conserva también las firmas y se puede volver a cargar en cualquier equipo o navegador.
+  </div>
+</section>
+
+<div class="barra">
+  <div class="wrap">
+    <button class="btn btn-azul" id="btnPrincipal" onclick="guardar()">Guardar despacho</button>
+    <button class="btn btn-linea" onclick="menu()">···</button>
+  </div>
+</div>
+
+<div class="aviso" id="aviso"></div>
+
+<script>
+/* ================= Almacenamiento ================= */
+const CLAVE='cbc_despacho_gas_v1';
+let registros=[];
+const memoria={};
+
+function leerCrudo(){try{return localStorage.getItem(CLAVE);}catch(e){return memoria[CLAVE]||null;}}
+function escribirCrudo(v){try{localStorage.setItem(CLAVE,v);}catch(e){memoria[CLAVE]=v;}}
+function cargar(){const v=leerCrudo();registros=v?JSON.parse(v):[];}
+function persistir(){
+  try{escribirCrudo(JSON.stringify(registros));}
+  catch(e){aviso('No se pudo guardar. Exporte un respaldo y libere espacio.','mal');}
+}
+
+/* ================= Utilidades ================= */
+function $(id){return document.getElementById(id);}
+function aviso(txt,tipo){
+  const a=$('aviso');a.textContent=txt;a.className='aviso ver '+(tipo||'');
+  clearTimeout(a._t);a._t=setTimeout(()=>a.className='aviso '+(tipo||''),3200);
+}
+function hoyISO(){const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);}
+function horaAhora(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+function num(v){const n=parseFloat(v);return isNaN(n)?0:n;}
+function fmt(n,d){return n.toLocaleString('es-GT',{minimumFractionDigits:d,maximumFractionDigits:d});}
+
+function verOtro(){
+  const es=$('equipo').value==='OTRO';
+  $('cajaOtro').style.display=es?'block':'none';
+  if(!es)$('equipoOtro').value='';
+}
+
+/* ================= Firma ================= */
+const firmas={};
+function iniciarFirma(clave,idCanvas,idCaja){
+  const c=$(idCanvas),ctx=c.getContext('2d');
+  const est={canvas:c,ctx:ctx,pintada:false,caja:$(idCaja)};
+  function ajustar(){
+    const guardado=est.pintada?c.toDataURL():null;
+    const r=c.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+    c.width=r.width*dpr;c.height=r.height*dpr;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.lineWidth=2.2;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#141414';
+    if(guardado){const img=new Image();img.onload=()=>ctx.drawImage(img,0,0,r.width,r.height);img.src=guardado;}
+  }
+  setTimeout(ajustar,60);
+  window.addEventListener('resize',()=>setTimeout(ajustar,60));
+  let pintando=false;
+  function pos(e){const r=c.getBoundingClientRect();const p=e.touches?e.touches[0]:e;return{x:p.clientX-r.left,y:p.clientY-r.top};}
+  function inicio(e){e.preventDefault();pintando=true;const p=pos(e);ctx.beginPath();ctx.moveTo(p.x,p.y);}
+  function mover(e){
+    if(!pintando)return;e.preventDefault();
+    const p=pos(e);ctx.lineTo(p.x,p.y);ctx.stroke();
+    if(!est.pintada){est.pintada=true;est.caja.classList.add('lista');est.caja.querySelector('.estado').textContent='Firmado';c.classList.remove('error');}
+  }
+  function fin(){pintando=false;}
+  c.addEventListener('mousedown',inicio);c.addEventListener('mousemove',mover);
+  window.addEventListener('mouseup',fin);
+  c.addEventListener('touchstart',inicio,{passive:false});
+  c.addEventListener('touchmove',mover,{passive:false});
+  c.addEventListener('touchend',fin);
+  firmas[clave]=est;
+}
+function limpiarFirma(clave){
+  const e=firmas[clave];
+  e.ctx.clearRect(0,0,e.canvas.width,e.canvas.height);
+  e.pintada=false;e.caja.classList.remove('lista');
+  e.caja.querySelector('.estado').textContent='Sin firmar';
+}
+function dataFirma(clave){
+  const e=firmas[clave];
+  if(!e.pintada)return '';
+  const tmp=document.createElement('canvas');
+  const escala=420/e.canvas.width;
+  tmp.width=420;tmp.height=Math.round(e.canvas.height*escala);
+  const t=tmp.getContext('2d');
+  t.fillStyle='#fff';t.fillRect(0,0,tmp.width,tmp.height);
+  t.drawImage(e.canvas,0,0,tmp.width,tmp.height);
+  return tmp.toDataURL('image/jpeg',0.6);
+}
+
+/* ================= Pestañas ================= */
+function verPestana(cual){
+  const esForm=cual==='form';
+  $('secForm').hidden=!esForm;$('secHist').hidden=esForm;
+  $('tabForm').setAttribute('aria-selected',esForm);
+  $('tabHist').setAttribute('aria-selected',!esForm);
+  $('btnPrincipal').textContent=esForm?'Guardar despacho':'Exportar a Excel';
+  $('btnPrincipal').onclick=esForm?guardar:exportarExcel;
+  if(!esForm)pintarHistorial();
+  window.scrollTo(0,0);
+}
+
+/* ================= Guardar ================= */
+function guardar(){
+  const obligatorios=[['fecha','Fecha'],['hora','Hora'],['equipo','ID del equipo'],
+    ['galones','Galones'],['km','Kilometraje'],['nResp','Nombre del responsable']];
+  let falta=null;
+  obligatorios.forEach(([id,nom])=>{
+    const el=$(id);
+    if(!el.value.trim()){el.classList.add('error');if(!falta)falta=[el,nom];}
+    else el.classList.remove('error');
+  });
+  if($('equipo').value==='OTRO'&&!$('equipoOtro').value.trim()){
+    $('equipoOtro').classList.add('error');
+    if(!falta)falta=[$('equipoOtro'),'ID del equipo'];
+  }
+  if(falta){falta[0].scrollIntoView({block:'center',behavior:'smooth'});aviso('Falta completar: '+falta[1],'mal');return;}
+
+  if(!firmas.resp.pintada){
+    firmas.resp.canvas.classList.add('error');
+    firmas.resp.canvas.scrollIntoView({block:'center',behavior:'smooth'});
+    aviso('Falta la firma del responsable','mal');return;
+  }
+
+  const eq=$('equipo').value==='OTRO'?$('equipoOtro').value.trim().toUpperCase():$('equipo').value;
+  const r={
+    id:Date.now(),tipo:'GAS PROPANO',agencia:'Agencia Cocales',
+    fecha:$('fecha').value,hora:$('hora').value,
+    equipo:eq,
+    galones:num($('galones').value),km:num($('km').value),
+    nResp:$('nResp').value.trim(),obs:$('obs').value.trim(),
+    firmaResp:dataFirma('resp')
+  };
+  registros.push(r);persistir();
+  limpiarFormulario();
+  actualizarContador();
+  aviso('Despacho guardado · '+r.equipo+' · '+fmt(r.galones,2)+' gal','ok');
+  enviarASheets(r);
+}
+
+const SHEETS_URL='https://script.google.com/macros/s/AKfycbxyjcwkGFrSeoMjYxZY0WHfqW5WMsKkJbu-_gPpvWGqq4j3gSBu_9mgMzjVHIba5Pab/exec';
+
+function enviarASheets(r){
+  const payload=Object.assign({},r,{firmaResp:!!r.firmaResp});
+  fetch(SHEETS_URL,{method:'POST',body:JSON.stringify(payload)})
+    .then(res=>res.json())
+    .then(d=>{if(d.ok)aviso('✓ Sincronizado con Google Sheets','ok');else console.warn('Sheets:',d.error);})
+    .catch(()=>console.warn('Sin conexión — guardado solo localmente'));
+}
+function sincronizarPendientes(){
+  if(!registros.length)return;
+  let enviados=0;
+  registros.forEach(r=>{
+    const payload=Object.assign({},r,{firmaResp:!!r.firmaResp});
+    fetch(SHEETS_URL,{method:'POST',body:JSON.stringify(payload)})
+      .then(res=>res.json()).then(d=>{if(d.ok)enviados++;}).catch(()=>{});
+  });
+  setTimeout(()=>{if(enviados>0)aviso(enviados+' registros sincronizados con Sheets','ok');},3000);
+}
+
+function limpiarFormulario(){
+  ['galones','km','nResp','obs','equipoOtro'].forEach(id=>{$(id).value='';$(id).classList.remove('error');});
+  $('equipo').value='';$('equipo').classList.remove('error');
+  $('cajaOtro').style.display='none';
+  $('hora').value=horaAhora();
+  limpiarFirma('resp');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ================= Historial ================= */
+function filtrados(){
+  const d=$('fDesde').value,h=$('fHasta').value,b=$('fBusca').value.trim().toLowerCase();
+  return registros.filter(r=>{
+    if(d&&r.fecha<d)return false;
+    if(h&&r.fecha>h)return false;
+    if(b&&!(r.equipo.toLowerCase().includes(b)||r.nResp.toLowerCase().includes(b)))return false;
+    return true;
+  }).sort((a,b2)=>(b2.fecha+b2.hora).localeCompare(a.fecha+a.hora));
+}
+function pintarHistorial(){
+  const lista=filtrados(),cont=$('lista');
+  $('tDesp').textContent=lista.length;
+  $('tGal').textContent=fmt(lista.reduce((s,r)=>s+r.galones,0),2);
+  $('tEq').textContent=new Set(lista.map(r=>r.equipo)).size;
+  if(!lista.length){cont.innerHTML='<div class="vacio"><div class="icono">◇</div>No hay despachos en este rango.</div>';return;}
+  cont.innerHTML=lista.map(r=>`
+    <div class="registro">
+      <div class="registro-cab">
+        <span class="registro-id">${r.equipo}</span>
+        <span class="registro-hora">${r.fecha} ${r.hora}</span>
+      </div>
+      <div style="font-size:13px;color:var(--ink-2);margin-top:2px">${r.nResp}</div>
+      <div class="registro-datos">
+        <div class="dato"><div class="k">Galones</div><div class="v">${fmt(r.galones,2)}</div></div>
+        <div class="dato"><div class="k">Kilometraje</div><div class="v">${fmt(r.km,0)}</div></div>
+        <div class="dato"><div class="k">Combustible</div><div class="v" style="font-size:12px">Gas propano</div></div>
+      </div>
+      <div class="registro-pie">
+        <button class="mini" onclick="verBoleta(${r.id})">Ver boleta</button>
+        <button class="mini peligro" onclick="borrar(${r.id})">Eliminar</button>
+      </div>
+    </div>`).join('');
+}
+function borrar(id){
+  if(!confirm('¿Eliminar este despacho? No se puede deshacer.'))return;
+  registros=registros.filter(r=>r.id!==id);persistir();pintarHistorial();actualizarContador();
+  aviso('Despacho eliminado');
+}
+
+/* ================= Boleta imprimible ================= */
+function verBoleta(id){
+  const r=registros.find(x=>x.id===id);if(!r)return;
+  const w=window.open('','_blank');
+  if(!w){aviso('Permita las ventanas emergentes para ver la boleta','mal');return;}
+  w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
+  <title>Gas propano ${r.equipo} ${r.fecha}</title><style>
+  body{font-family:Arial,Helvetica,sans-serif;color:#141414;max-width:720px;margin:24px auto;padding:0 20px;font-size:13px}
+  h1{font-size:17px;letter-spacing:.06em;text-transform:uppercase;text-align:center;margin:0 0 4px}
+  .sub{text-align:center;color:#777;font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:18px}
+  table{width:100%;border-collapse:collapse;margin-bottom:14px}
+  td,th{border:1px solid #bbb;padding:7px 9px;text-align:left;font-size:12px}
+  th{background:#eef1f5;font-size:10px;letter-spacing:.06em;text-transform:uppercase;width:34%}
+  .fb{width:60%;margin:34px auto 0;text-align:center}
+  .fbimg{height:80px;display:flex;align-items:flex-end;justify-content:center}
+  .fbimg img{max-height:80px;max-width:100%}
+  .fbl{border-top:1px solid #141414;padding-top:5px;font-size:12px}
+  .fbr{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#777;margin-top:2px}
+  @media print{body{margin:0}}
+  </style></head><body>
+  <h1>Registro de despacho de gas propano</h1>
+  <div class="sub">Agencia Cocales · Embotelladora La Mariposa, S.A.</div>
+  <table>
+    <tr><th>Fecha y hora</th><td>${r.fecha} · ${r.hora}</td></tr>
+    <tr><th>Agencia</th><td>${r.agencia}</td></tr>
+    <tr><th>Combustible</th><td>Gas propano</td></tr>
+    <tr><th>ID del equipo</th><td>${r.equipo}</td></tr>
+    <tr><th>Galones despachados</th><td>${fmt(r.galones,2)}</td></tr>
+    <tr><th>Kilometraje / horómetro</th><td>${fmt(r.km,0)}</td></tr>
+    <tr><th>Observaciones</th><td>${r.obs||'—'}</td></tr>
+  </table>
+  <div class="fb">
+    <div class="fbimg">${r.firmaResp?`<img src="${r.firmaResp}">`:''}</div>
+    <div class="fbl">${r.nResp}</div>
+    <div class="fbr">Responsable</div>
+  </div>
+  </body></html>`);
+  w.document.close();
+  setTimeout(()=>w.print(),400);
+}
+
+/* ================= Exportar ================= */
+function exportarExcel(){
+  const lista=filtrados();
+  if(!lista.length){aviso('No hay despachos para exportar','mal');return;}
+  if(typeof XLSX==='undefined'){exportarCSV(lista);return;}
+
+  const filas=lista.slice().sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora)).map(r=>({
+    'Agencia':r.agencia,'Fecha':r.fecha,'Hora':r.hora,'Combustible':'Gas propano',
+    'ID equipo':r.equipo,'Kilometraje':r.km,'Galones despachados':r.galones,
+    'Responsable':r.nResp,'Firma':r.firmaResp?'Firmado':'Sin firma','Observaciones':r.obs
+  }));
+  const h1=XLSX.utils.json_to_sheet(filas);
+  h1['!cols']=[{wch:16},{wch:11},{wch:7},{wch:13},{wch:20},{wch:12},{wch:19},{wch:24},{wch:11},{wch:28}];
+  h1['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:filas.length,c:9}})};
+  h1['!freeze']={xSplit:0,ySplit:1};
+
+  const porEq={};
+  lista.forEach(r=>{
+    const k=r.equipo;
+    if(!porEq[k])porEq[k]={'ID equipo':k,'Despachos':0,'Galones totales':0,'Km mínimo':r.km,'Km máximo':r.km};
+    porEq[k]['Despachos']++;porEq[k]['Galones totales']+=r.galones;
+    porEq[k]['Km mínimo']=Math.min(porEq[k]['Km mínimo'],r.km);
+    porEq[k]['Km máximo']=Math.max(porEq[k]['Km máximo'],r.km);
+  });
+  const resumen=Object.values(porEq).map(v=>({...v,
+    'Km recorridos':v['Km máximo']-v['Km mínimo'],
+    'Km por galón':v['Galones totales']?+((v['Km máximo']-v['Km mínimo'])/v['Galones totales']).toFixed(2):0
+  })).sort((a,b)=>b['Galones totales']-a['Galones totales']);
+  const h2=XLSX.utils.json_to_sheet(resumen);
+  h2['!cols']=[{wch:20},{wch:11},{wch:16},{wch:12},{wch:12},{wch:15},{wch:14}];
+
+  const libro=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(libro,h1,'Gas propano');
+  XLSX.utils.book_append_sheet(libro,h2,'Resumen por equipo');
+  const per=lista[0].fecha.slice(0,7);
+  XLSX.writeFile(libro,'Despacho_Gas_Propano_Cocales_'+per+'.xlsx');
+  aviso(filas.length+' despachos exportados a Excel','ok');
+}
+function exportarCSV(lista){
+  const cab=['Agencia','Fecha','Hora','Combustible','ID equipo','Kilometraje','Galones despachados','Responsable','Firma','Observaciones'];
+  const esc=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  const cuerpo=lista.map(r=>[r.agencia,r.fecha,r.hora,'Gas propano',r.equipo,r.km,r.galones,r.nResp,
+    r.firmaResp?'Firmado':'Sin firma',r.obs].map(esc).join(';'));
+  descargar('\uFEFF'+[cab.map(esc).join(';')].concat(cuerpo).join('\n'),
+    'Despacho_Gas_Propano_Cocales.csv','text/csv;charset=utf-8');
+  aviso('Exportado en CSV (ábralo con Excel)','ok');
+}
+function descargar(txt,nombre,tipo){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([txt],{type:tipo}));
+  a.download=nombre;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+}
+function exportarRespaldo(){
+  if(!registros.length){aviso('No hay nada que respaldar','mal');return;}
+  descargar(JSON.stringify(registros),'Respaldo_Gas_Propano_'+hoyISO()+'.json','application/json');
+  aviso('Respaldo descargado. Guárdelo en la nube.','ok');
+}
+function importarRespaldo(){
+  const inp=document.createElement('input');inp.type='file';inp.accept='.json';
+  inp.onchange=e=>{
+    const f=e.target.files[0];if(!f)return;
+    const lector=new FileReader();
+    lector.onload=ev=>{
+      try{
+        const datos=JSON.parse(ev.target.result);
+        if(!Array.isArray(datos))throw 0;
+        const ids=new Set(registros.map(r=>r.id));
+        const nuevos=datos.filter(r=>!ids.has(r.id));
+        registros=registros.concat(nuevos);persistir();pintarHistorial();actualizarContador();
+        aviso(nuevos.length+' despachos agregados desde el respaldo','ok');
+      }catch(err){aviso('El archivo no es un respaldo válido','mal');}
+    };
+    lector.readAsText(f);
+  };
+  inp.click();
+}
+function menu(){
+  const op=prompt('Escriba una opción:\n\n1 · Exportar a Excel\n2 · Sincronizar todo con Google Sheets\n3 · Descargar respaldo (.json)\n4 · Cargar respaldo (.json)\n5 · Borrar todos los despachos');
+  if(op==='1')exportarExcel();
+  else if(op==='2'){aviso('Sincronizando con Google Sheets...','');sincronizarPendientes();}
+  else if(op==='3')exportarRespaldo();
+  else if(op==='4')importarRespaldo();
+  else if(op==='5'){
+    if(confirm('Se eliminarán TODOS los despachos guardados localmente. ¿Continuar?')&&
+       confirm('Confirme otra vez. Descargue antes un respaldo si lo necesita.')){
+      registros=[];persistir();pintarHistorial();actualizarContador();aviso('Registros eliminados');
+    }
+  }
+}
+
+/* ================= Inicio ================= */
+function actualizarContador(){
+  const h=hoyISO();
+  $('galonesHoy').textContent=fmt(registros.filter(r=>r.fecha===h).reduce((s,r)=>s+r.galones,0),1);
+}
+cargar();
+$('fecha').value=hoyISO();
+$('hora').value=horaAhora();
+$('fDesde').value=hoyISO().slice(0,8)+'01';
+$('fHasta').value=hoyISO();
+iniciarFirma('resp','cResp','fResp');
+actualizarContador();
+</script>
+</body>
+</html>
