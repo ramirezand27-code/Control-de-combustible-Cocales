@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Demostración · Despacho de Diésel · cbc</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --ink:#141414;
+  --ink-2:#4a4a4a;
+  --line:#d8d5cf;
+  --paper:#f2f0eb;
+  --card:#ffffff;
+  --rojo:#E1251B;
+  --verde:#1f7a4d;
+  --ambar:#b8860b;
+  --radius:6px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  font-size:15px;
+  line-height:1.45;
+  padding-bottom:90px;
+}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px}
+
+/* ---------- Encabezado ---------- */
+header{
+  background:var(--ink);
+  color:#fff;
+  padding:16px 0 14px;
+  border-bottom:4px solid var(--rojo);
+}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.marca{display:flex;align-items:center;gap:11px}
+.logo{width:34px;height:34px;flex:none}
+.titulo{
+  font-family:'Barlow Condensed',sans-serif;
+  font-weight:700;font-size:22px;line-height:1;
+  letter-spacing:.02em;text-transform:uppercase;
+}
+.subtitulo{font-size:11px;color:#9c9c9c;letter-spacing:.09em;text-transform:uppercase;margin-top:3px}
+.contador{
+  font-family:'Roboto Mono',monospace;text-align:right;font-size:11px;color:#9c9c9c;
+  letter-spacing:.05em;text-transform:uppercase;
+}
+.contador b{display:block;font-size:26px;color:#fff;font-weight:500;line-height:1.1}
+
+/* ---------- Pestañas ---------- */
+nav{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+nav .wrap{display:flex;gap:0}
+nav button{
+  flex:1;background:none;border:none;padding:13px 4px 11px;cursor:pointer;
+  font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:600;
+  letter-spacing:.05em;text-transform:uppercase;color:#8a8a8a;
+  border-bottom:3px solid transparent;transition:.15s;
+}
+nav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--rojo)}
+nav button:focus-visible{outline:2px solid var(--rojo);outline-offset:-2px}
+
+section[hidden]{display:none}
+
+/* ---------- Bloques ---------- */
+.bloque{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px;margin-top:14px;
+}
+.bloque h2{
+  font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:700;
+  letter-spacing:.1em;text-transform:uppercase;margin:0 0 3px;
+}
+.bloque h2 .num{color:var(--rojo);margin-right:7px;font-family:'Roboto Mono',monospace;font-size:12px}
+.ayuda{font-size:12px;color:var(--ink-2);margin:0 0 13px}
+
+.grid{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+.col-full{grid-column:1/-1}
+@media(max-width:520px){.grid{grid-template-columns:1fr}}
+
+label{display:block;font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-2);margin-bottom:5px}
+label .req{color:var(--rojo)}
+input,select,textarea{
+  width:100%;padding:11px 12px;font-size:16px;font-family:inherit;color:var(--ink);
+  background:#fbfaf8;border:1px solid var(--line);border-radius:var(--radius);
+}
+input[type="number"]{font-family:'Roboto Mono',monospace}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ink);background:#fff}
+input.error,canvas.error{border-color:var(--rojo);background:#fdf3f2}
+
+/* ---------- Firmas ---------- */
+.firma{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
+.firma:first-of-type{border-top:none;padding-top:0;margin-top:0}
+.firma-cab{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.firma-rol{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:15px;letter-spacing:.06em;text-transform:uppercase}
+.limpiar{background:none;border:none;color:var(--rojo);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;padding:4px 0}
+canvas{
+  width:100%;height:130px;display:block;background:#fff;
+  border:1px solid var(--line);border-radius:var(--radius);touch-action:none;cursor:crosshair;
+}
+.pie-firma{display:flex;align-items:center;gap:7px;font-size:11px;color:#9a9a9a;margin-top:5px;letter-spacing:.05em;text-transform:uppercase}
+.pie-firma .punto{width:7px;height:7px;border-radius:50%;background:var(--line);flex:none}
+.firma.lista .punto{background:var(--verde)}
+.firma.lista .estado{color:var(--verde)}
+
+/* ---------- Barra inferior ---------- */
+.barra{
+  position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);
+  padding:11px 14px;padding-bottom:calc(11px + env(safe-area-inset-bottom));z-index:30;
+}
+.barra .wrap{display:flex;gap:9px;padding:0}
+.btn{
+  flex:1;padding:14px 12px;border:none;border-radius:var(--radius);cursor:pointer;
+  font-family:'Barlow Condensed',sans-serif;font-size:17px;font-weight:700;
+  letter-spacing:.07em;text-transform:uppercase;transition:.15s;
+}
+.btn-rojo{background:var(--rojo);color:#fff}
+.btn-rojo:active{background:#b81c14}
+.btn-linea{background:#fff;color:var(--ink);border:1px solid var(--line);flex:0 0 auto;padding:14px 18px}
+.btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+/* ---------- Historial ---------- */
+.filtros{display:flex;gap:9px;align-items:flex-end;margin-top:14px;flex-wrap:wrap}
+.filtros>div{flex:1;min-width:140px}
+.fuente{display:flex;gap:0;margin-top:14px;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:#fff}
+.fuente button{flex:1;background:none;border:none;padding:11px 8px;cursor:pointer;
+  font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:600;
+  letter-spacing:.05em;text-transform:uppercase;color:#8a8a8a;transition:.15s}
+.fuente button[aria-pressed="true"]{background:var(--rojo);color:#fff}
+.cargando{text-align:center;padding:30px 20px;color:#9a9a9a;font-size:13px}
+.registro{
+  background:var(--card);border:1px solid var(--line);border-left:3px solid var(--rojo);
+  border-radius:var(--radius);padding:13px 14px;margin-top:10px;
+}
+.registro-cab{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.registro-id{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:19px;letter-spacing:.03em}
+.registro-hora{font-family:'Roboto Mono',monospace;font-size:11px;color:#9a9a9a}
+.registro-datos{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:9px;margin-top:10px;
+}
+.dato .k{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#9a9a9a}
+.dato .v{font-family:'Roboto Mono',monospace;font-size:14px;font-weight:500;margin-top:1px}
+.registro-pie{display:flex;gap:8px;margin-top:11px;padding-top:10px;border-top:1px solid var(--line)}
+.mini{
+  background:none;border:1px solid var(--line);border-radius:4px;padding:6px 11px;cursor:pointer;
+  font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-2);
+}
+.mini.peligro{color:var(--rojo);border-color:#f0c9c6}
+.vacio{text-align:center;padding:44px 20px;color:#9a9a9a;font-size:14px}
+.vacio .icono{font-size:30px;opacity:.35;margin-bottom:8px}
+
+.totales{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);
+  border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin-top:14px;
+}
+.total{background:#fff;padding:12px 10px;text-align:center}
+.total .k{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#9a9a9a}
+.total .v{font-family:'Barlow Condensed',sans-serif;font-size:25px;font-weight:700;line-height:1.1;margin-top:2px}
+
+/* ---------- Avisos ---------- */
+.aviso{
+  position:fixed;left:50%;transform:translateX(-50%) translateY(-90px);
+  top:14px;z-index:60;background:var(--ink);color:#fff;padding:12px 20px;border-radius:var(--radius);
+  font-size:14px;font-weight:500;box-shadow:0 8px 26px rgba(0,0,0,.28);transition:transform .28s;
+  max-width:92vw;text-align:center;
+}
+.aviso.ver{transform:translateX(-50%) translateY(0)}
+.aviso.ok{background:var(--verde)}
+.aviso.mal{background:var(--rojo)}
+
+.nota{font-size:12px;color:var(--ink-2);background:#fff;border:1px solid var(--line);
+  border-left:3px solid var(--ambar);border-radius:var(--radius);padding:11px 13px;margin-top:14px}
+
+
+.demo-b{background:#F5A623;color:#2b2000;text-align:center;padding:8px 14px;
+  font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+.demo-b span{font-weight:500;text-transform:none;letter-spacing:0;font-size:12.5px}
+
+@media print{body{background:#fff}nav,.barra,header{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="demo-b">Versión de demostración — <span>los datos no se guardan ni se envían a ningún lado</span></div>
+
+<header>
+  <div class="wrap">
+    <div class="marca">
+      <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+        <g fill="#fff">
+          <path d="M20 5 L23.5 14 L20 18 L16.5 14 Z"/>
+          <path d="M35 20 L26 23.5 L22 20 L26 16.5 Z"/>
+          <path d="M20 35 L16.5 26 L20 22 L23.5 26 Z"/>
+          <path d="M5 20 L14 16.5 L18 20 L14 23.5 Z"/>
+        </g>
+      </svg>
+      <div>
+        <div class="titulo">Despacho Diésel</div>
+        <div class="subtitulo">Agencia Cocales · Bodega</div>
+      </div>
+    </div>
+    <div class="contador">
+      <b id="galonesHoy">0</b>
+      galones hoy
+    </div>
+  </div>
+</header>
+
+<nav class="wrap-nav">
+  <div class="wrap">
+    <button id="tabForm" aria-selected="true" onclick="verPestana('form')">Nuevo despacho</button>
+    <button id="tabHist" aria-selected="false" onclick="verPestana('hist')">Historial</button>
+  </div>
+</nav>
+
+<!-- ============ FORMULARIO ============ -->
+<section id="secForm" class="wrap">
+
+  <div class="bloque">
+    <h2><span class="num">01</span>Datos del vehículo</h2>
+    <p class="ayuda">Encabezado de la boleta. Se guarda tal como se escribe.</p>
+    <div class="grid">
+      <div>
+        <label for="fecha">Fecha <span class="req">*</span></label>
+        <input type="date" id="fecha">
+      </div>
+      <div>
+        <label for="hora">Hora <span class="req">*</span></label>
+        <input type="time" id="hora">
+      </div>
+      <div>
+        <label for="vehiculo">ID de vehículo <span class="req">*</span></label>
+        <input type="text" id="vehiculo" placeholder="Ej. C-4521" autocomplete="off">
+      </div>
+      <div>
+        <label for="centro">Centro de costo</label>
+        <input type="text" id="centro" placeholder="Ej. 4102-Cocales" autocomplete="off">
+      </div>
+      <div>
+        <label for="combustible">Combustible</label>
+        <select id="combustible">
+          <option>Diésel</option>
+          <option>Gas propano</option>
+        </select>
+      </div>
+      <div class="col-full">
+        <label for="piloto">Nombre del piloto <span class="req">*</span></label>
+        <input type="text" id="piloto" placeholder="Nombre completo" autocomplete="off">
+      </div>
+    </div>
+  </div>
+
+  <div class="bloque">
+    <h2><span class="num">02</span>Despacho</h2>
+    <p class="ayuda">Galones y kilometraje del vehículo al momento del fulleo.</p>
+    <div class="grid">
+      <div>
+        <label for="galones">Galones despachados <span class="req">*</span></label>
+        <input type="number" id="galones" step="0.01" min="0" placeholder="0.00" inputmode="decimal">
+      </div>
+      <div>
+        <label for="km">Kilometraje del vehículo <span class="req">*</span></label>
+        <input type="number" id="km" step="1" min="0" placeholder="0" inputmode="numeric">
+      </div>
+    </div>
+  </div>
+
+  <div class="bloque">
+    <h2><span class="num">03</span>Lectura de bomba (reloj)</h2>
+    <p class="ayuda">Los galones de la bomba se calculan solos al escribir las dos lecturas.</p>
+    <div class="grid">
+      <div>
+        <label for="horoIni">Horómetro inicial</label>
+        <input type="number" id="horoIni" step="0.01" min="0" placeholder="0.00" inputmode="decimal">
+      </div>
+      <div>
+        <label for="horoFin">Horómetro final</label>
+        <input type="number" id="horoFin" step="0.01" min="0" placeholder="0.00" inputmode="decimal">
+      </div>
+      <div class="col-full">
+        <label for="horoDif">Galones según bomba</label>
+        <input type="text" id="horoDif" readonly value="0.00" style="background:#f2f0eb;font-family:'Roboto Mono',monospace">
+      </div>
+    </div>
+  </div>
+
+  <div class="bloque">
+    <h2><span class="num">04</span>Firmas</h2>
+    <p class="ayuda">Firme con el dedo o con lápiz óptico dentro del recuadro.</p>
+
+    <div class="firma" id="fRecibe">
+      <div class="firma-cab">
+        <span class="firma-rol">Quien recibe</span>
+        <button class="limpiar" type="button" onclick="limpiarFirma('recibe')">Borrar</button>
+      </div>
+      <label for="nRecibe" style="margin-top:2px">Nombre <span class="req">*</span></label>
+      <input type="text" id="nRecibe" placeholder="Nombre de quien recibe" autocomplete="off" style="margin-bottom:8px">
+      <canvas id="cRecibe"></canvas>
+      <div class="pie-firma"><span class="punto"></span><span class="estado">Sin firmar</span></div>
+    </div>
+
+    <div class="firma" id="fDespacha">
+      <div class="firma-cab">
+        <span class="firma-rol">Quien despacha</span>
+        <button class="limpiar" type="button" onclick="limpiarFirma('despacha')">Borrar</button>
+      </div>
+      <label for="nDespacha" style="margin-top:2px">Nombre <span class="req">*</span></label>
+      <input type="text" id="nDespacha" placeholder="Nombre de quien despacha" autocomplete="off" style="margin-bottom:8px">
+      <canvas id="cDespacha"></canvas>
+      <div class="pie-firma"><span class="punto"></span><span class="estado">Sin firmar</span></div>
+    </div>
+
+    <div class="firma" id="fCos">
+      <div class="firma-cab">
+        <span class="firma-rol">COB</span>
+        <button class="limpiar" type="button" onclick="limpiarFirma('cos')">Borrar</button>
+      </div>
+      <label for="nCos" style="margin-top:2px">Nombre</label>
+      <input type="text" id="nCos" value="Franklin Ramírez" autocomplete="off" style="margin-bottom:8px">
+      <canvas id="cCos"></canvas>
+      <div class="pie-firma"><span class="punto"></span><span class="estado">Sin firmar</span></div>
+    </div>
+  </div>
+
+  <div class="bloque">
+    <h2><span class="num">05</span>Autorización</h2>
+    <div class="grid">
+      <div class="col-full">
+        <label for="autorizado">Autorizado por</label>
+        <input type="text" id="autorizado" placeholder="Nombre de quien autoriza" autocomplete="off">
+      </div>
+      <div class="col-full">
+        <label for="obs">Observaciones</label>
+        <textarea id="obs" rows="2" placeholder="Opcional"></textarea>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HISTORIAL ============ -->
+<section id="secHist" class="wrap" hidden>
+  <div class="fuente">
+    <button id="btnLocal" aria-pressed="true" onclick="cambiarFuente('local')">Este dispositivo</button>
+    <button id="btnNube" aria-pressed="false" onclick="cambiarFuente('nube')">Todos los dispositivos</button>
+  </div>
+  <div class="filtros">
+    <div>
+      <label for="fDesde">Desde</label>
+      <input type="date" id="fDesde" onchange="pintarHistorial()">
+    </div>
+    <div>
+      <label for="fHasta">Hasta</label>
+      <input type="date" id="fHasta" onchange="pintarHistorial()">
+    </div>
+    <div>
+      <label for="fBusca">Buscar vehículo o piloto</label>
+      <input type="text" id="fBusca" placeholder="Ej. C-4521" oninput="pintarHistorial()">
+    </div>
+  </div>
+
+  <div class="totales">
+    <div class="total"><div class="k">Despachos</div><div class="v" id="tDesp">0</div></div>
+    <div class="total"><div class="k">Galones</div><div class="v" id="tGal">0</div></div>
+    <div class="total"><div class="k">Vehículos</div><div class="v" id="tVeh">0</div></div>
+  </div>
+
+  <div id="lista"></div>
+
+  <div class="nota">
+    <b>Respaldo:</b> guarde el archivo de respaldo (.json) en su carpeta de nube. Ese archivo conserva también las firmas y se puede volver a cargar en cualquier equipo o navegador.
+  </div>
+</section>
+
+<div class="barra">
+  <div class="wrap">
+    <button class="btn btn-rojo" id="btnPrincipal" onclick="guardar()">Guardar despacho</button>
+    <button class="btn btn-linea" onclick="menu()">···</button>
+  </div>
+</div>
+
+<div class="aviso" id="aviso"></div>
+
+<script>
+/* ================= Almacenamiento ================= */
+const CLAVE='cbc_despacho_diesel_v1';
+let registros=[];
+const memoria={};
+
+function leerCrudo(){return memoria[CLAVE]||null;}
+function escribirCrudo(v){memoria[CLAVE]=v;}
+function cargar(){
+  const v=leerCrudo();
+  registros=v?JSON.parse(v):[];
+}
+function persistir(){
+  try{escribirCrudo(JSON.stringify(registros));}
+  catch(e){aviso('No se pudo guardar. Exporte un respaldo y libere espacio.','mal');}
+}
+
+/* ================= Utilidades ================= */
+function $(id){return document.getElementById(id);}
+function aviso(txt,tipo){
+  const a=$('aviso');a.textContent=txt;a.className='aviso ver '+(tipo||'');
+  clearTimeout(a._t);a._t=setTimeout(()=>a.className='aviso '+(tipo||''),3200);
+}
+function hoyISO(){const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);}
+function horaAhora(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+function num(v){const n=parseFloat(v);return isNaN(n)?0:n;}
+function fmt(n,d){return n.toLocaleString('es-GT',{minimumFractionDigits:d,maximumFractionDigits:d});}
+
+/* ================= Firmas ================= */
+const firmas={};
+function iniciarFirma(clave,idCanvas,idCaja){
+  const c=$(idCanvas),ctx=c.getContext('2d');
+  const est={canvas:c,ctx:ctx,pintada:false,caja:$(idCaja),trazos:[]};
+  function ajustar(){
+    const guardado=est.pintada?c.toDataURL():null;
+    const r=c.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+    c.width=r.width*dpr;c.height=r.height*dpr;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.lineWidth=2.2;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#141414';
+    if(guardado){const img=new Image();img.onload=()=>ctx.drawImage(img,0,0,r.width,r.height);img.src=guardado;}
+  }
+  setTimeout(ajustar,60);
+  window.addEventListener('resize',()=>setTimeout(ajustar,60));
+
+  let pintando=false;
+  function pos(e){
+    const r=c.getBoundingClientRect();
+    const p=e.touches?e.touches[0]:e;
+    return{x:p.clientX-r.left,y:p.clientY-r.top};
+  }
+  function inicio(e){e.preventDefault();pintando=true;const p=pos(e);ctx.beginPath();ctx.moveTo(p.x,p.y);}
+  function mover(e){
+    if(!pintando)return;e.preventDefault();
+    const p=pos(e);ctx.lineTo(p.x,p.y);ctx.stroke();
+    if(!est.pintada){est.pintada=true;est.caja.classList.add('lista');est.caja.querySelector('.estado').textContent='Firmado';c.classList.remove('error');}
+  }
+  function fin(e){if(pintando){pintando=false;}}
+  c.addEventListener('mousedown',inicio);c.addEventListener('mousemove',mover);
+  window.addEventListener('mouseup',fin);
+  c.addEventListener('touchstart',inicio,{passive:false});
+  c.addEventListener('touchmove',mover,{passive:false});
+  c.addEventListener('touchend',fin);
+  firmas[clave]=est;
+}
+function limpiarFirma(clave){
+  const e=firmas[clave];
+  e.ctx.clearRect(0,0,e.canvas.width,e.canvas.height);
+  e.pintada=false;e.caja.classList.remove('lista');
+  e.caja.querySelector('.estado').textContent='Sin firmar';
+}
+function dataFirma(clave){
+  const e=firmas[clave];
+  if(!e.pintada)return '';
+  // Reduce el peso: se exporta a 420px de ancho
+  const tmp=document.createElement('canvas');
+  const escala=420/e.canvas.width;
+  tmp.width=420;tmp.height=Math.round(e.canvas.height*escala);
+  const t=tmp.getContext('2d');
+  t.fillStyle='#fff';t.fillRect(0,0,tmp.width,tmp.height);
+  t.drawImage(e.canvas,0,0,tmp.width,tmp.height);
+  return tmp.toDataURL('image/jpeg',0.6);
+}
+
+/* ================= Pestañas ================= */
+function verPestana(cual){
+  const esForm=cual==='form';
+  $('secForm').hidden=!esForm;$('secHist').hidden=esForm;
+  $('tabForm').setAttribute('aria-selected',esForm);
+  $('tabHist').setAttribute('aria-selected',!esForm);
+  $('btnPrincipal').textContent=esForm?'Guardar despacho':'Exportar a Excel';
+  $('btnPrincipal').onclick=esForm?guardar:exportarExcel;
+  if(!esForm)pintarHistorial();
+  window.scrollTo(0,0);
+}
+
+/* ================= Guardar ================= */
+function guardar(){
+  const obligatorios=[['fecha','Fecha'],['hora','Hora'],['vehiculo','ID de vehículo'],
+    ['piloto','Nombre del piloto'],['galones','Galones'],['km','Kilometraje'],
+    ['nRecibe','Nombre de quien recibe'],['nDespacha','Nombre de quien despacha']];
+  let falta=null;
+  obligatorios.forEach(([id,nom])=>{
+    const el=$(id);
+    if(!el.value.trim()){el.classList.add('error');if(!falta)falta=[el,nom];}
+    else el.classList.remove('error');
+  });
+  if(falta){falta[0].scrollIntoView({block:'center',behavior:'smooth'});aviso('Falta completar: '+falta[1],'mal');return;}
+
+  if(!firmas.recibe.pintada||!firmas.despacha.pintada){
+    const f=!firmas.recibe.pintada?firmas.recibe:firmas.despacha;
+    f.canvas.classList.add('error');
+    f.canvas.scrollIntoView({block:'center',behavior:'smooth'});
+    aviso('Faltan las firmas de quien recibe y quien despacha','mal');return;
+  }
+
+  const r={
+    id:Date.now(),
+    fecha:$('fecha').value,hora:$('hora').value,
+    ruta:'',vehiculo:$('vehiculo').value.trim().toUpperCase(),
+    centro:$('centro').value.trim(),combustible:$('combustible').value,
+    piloto:$('piloto').value.trim(),
+    galones:num($('galones').value),km:num($('km').value),
+    horoIni:num($('horoIni').value),horoFin:num($('horoFin').value),
+    horoDif:num($('horoIni').value||$('horoFin').value)?num($('horoFin').value)-num($('horoIni').value):0,
+    nRecibe:$('nRecibe').value.trim(),nDespacha:$('nDespacha').value.trim(),nCos:$('nCos').value.trim(),
+    autorizado:$('autorizado').value.trim(),obs:$('obs').value.trim(),
+    firmaRecibe:dataFirma('recibe'),firmaDespacha:dataFirma('despacha'),firmaCos:dataFirma('cos')
+  };
+  registros.push(r);persistir();
+  limpiarFormulario();
+  actualizarContador();
+  aviso('Despacho guardado · '+r.vehiculo+' · '+fmt(r.galones,2)+' gal','ok');
+  enviarASheets(r);
+}
+
+const SHEETS_URL='';  // demostración: sin conexión a ninguna hoja
+
+function enviarASheets(r){
+  setTimeout(()=>aviso('En el sistema real, este registro ya estaría en la hoja de control','ok'),1300);
+}
+
+// Al exportar Excel, reintenta subir los registros locales que no llegaron a Sheets
+function sincronizarPendientes(){ aviso('Función deshabilitada en la demostración','mal'); }
+
+function limpiarFormulario(){
+  ['vehiculo','centro','piloto','galones','km','horoIni','horoFin','nRecibe','nDespacha','obs']
+    .forEach(id=>{$(id).value='';$(id).classList.remove('error');});
+  $('horoDif').value='0.00';
+  $('hora').value=horaAhora();
+  $('nCos').value='Franklin Ramírez';
+  ['recibe','despacha','cos'].forEach(limpiarFirma);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ================= Fuente de datos ================= */
+let fuente='local', nube=[], nubeCargada=false, cargandoNube=false;
+
+function datosActivos(){return fuente==='local'?registros:nube;}
+
+function cambiarFuente(f){
+  fuente=f;
+  $('btnLocal').setAttribute('aria-pressed',f==='local');
+  $('btnNube').setAttribute('aria-pressed',f==='nube');
+  if(f==='nube'&&!nubeCargada){cargarNube();return;}
+  pintarHistorial();
+}
+
+function cargarNube(){ nubeCargada=true; nube=registros.slice(); pintarHistorial(); }
+
+function refrescarNube(){nubeCargada=false;cargarNube();}
+
+/* ================= Historial ================= */
+function filtrados(){
+  const d=$('fDesde').value,h=$('fHasta').value,b=$('fBusca').value.trim().toLowerCase();
+  return datosActivos().filter(r=>{
+    if(d&&r.fecha<d)return false;
+    if(h&&r.fecha>h)return false;
+    if(b&&!(r.vehiculo.toLowerCase().includes(b)||r.piloto.toLowerCase().includes(b)))return false;
+    return true;
+  }).sort((a,b2)=>(b2.fecha+b2.hora).localeCompare(a.fecha+a.hora));
+}
+function pintarHistorial(){
+  const lista=filtrados(),cont=$('lista');
+  $('tDesp').textContent=lista.length;
+  $('tGal').textContent=fmt(lista.reduce((s,r)=>s+r.galones,0),2);
+  $('tVeh').textContent=new Set(lista.map(r=>r.vehiculo)).size;
+  if(!lista.length){
+    cont.innerHTML='<div class="vacio"><div class="icono">◇</div>No hay despachos en este rango.</div>';return;
+  }
+  cont.innerHTML=lista.map(r=>`
+    <div class="registro">
+      <div class="registro-cab">
+        <span class="registro-id">${r.vehiculo}${r.ruta?' · Ruta '+r.ruta:''}</span>
+        <span class="registro-hora">${r.fecha} ${r.hora}</span>
+      </div>
+      <div style="font-size:13px;color:var(--ink-2);margin-top:2px">${r.piloto}</div>
+      <div class="registro-datos">
+        <div class="dato"><div class="k">Galones</div><div class="v">${fmt(r.galones,2)}</div></div>
+        <div class="dato"><div class="k">Kilometraje</div><div class="v">${fmt(r.km,0)}</div></div>
+        <div class="dato"><div class="k">Bomba</div><div class="v">${fmt(r.horoDif,2)}</div></div>
+        <div class="dato"><div class="k">Combustible</div><div class="v" style="font-size:12px">${r.combustible}</div></div>
+      </div>
+      <div class="registro-pie">
+        <button class="mini" onclick="verBoleta(${r.id})">Ver boleta</button>
+        ${fuente==='local'?`<button class="mini peligro" onclick="borrar(${r.id})">Eliminar</button>`:''}
+      </div>
+    </div>`).join('');
+  if(fuente==='nube'){
+    cont.innerHTML+='<div style="text-align:center;margin-top:14px">'+
+      '<button class="mini" onclick="refrescarNube()">Actualizar desde la nube</button></div>';
+  }
+}
+function borrar(id){
+  if(!confirm('¿Eliminar este despacho? No se puede deshacer.'))return;
+  registros=registros.filter(r=>r.id!==id);persistir();pintarHistorial();actualizarContador();
+  aviso('Despacho eliminado');
+}
+
+/* ================= Boleta imprimible ================= */
+function verBoleta(id){
+  const r=datosActivos().find(x=>x.id===id);if(!r)return;
+  const f=(d,rol,nom)=>`<div class="fb"><div class="fbimg">${d?`<img src="${d}">`:''}</div>
+    <div class="fbl">${nom||'—'}</div><div class="fbr">${rol}</div></div>`;
+  const w=window.open('','_blank');
+  if(!w){aviso('Permita las ventanas emergentes para ver la boleta','mal');return;}
+  w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
+  <title>Despacho ${r.vehiculo} ${r.fecha}</title><style>
+  body{font-family:Arial,Helvetica,sans-serif;color:#141414;max-width:720px;margin:24px auto;padding:0 20px;font-size:13px}
+  h1{font-size:17px;letter-spacing:.06em;text-transform:uppercase;text-align:center;margin:0 0 4px}
+  .sub{text-align:center;color:#777;font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:18px}
+  table{width:100%;border-collapse:collapse;margin-bottom:14px}
+  td,th{border:1px solid #bbb;padding:7px 9px;text-align:left;font-size:12px}
+  th{background:#f0efec;font-size:10px;letter-spacing:.06em;text-transform:uppercase;width:34%}
+  .firmas{display:flex;gap:14px;margin-top:26px}
+  .fb{flex:1;text-align:center}
+  .fbimg{height:70px;display:flex;align-items:flex-end;justify-content:center}
+  .fbimg img{max-height:70px;max-width:100%}
+  .fbl{border-top:1px solid #141414;padding-top:5px;font-size:12px}
+  .fbr{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#777;margin-top:2px}
+  @media print{body{margin:0}}
+  </style></head><body>
+  <h1>Registro de despacho de ${r.combustible}</h1>
+  <div class="sub">Agencia Cocales · Embotelladora La Mariposa, S.A.</div>
+  <table>
+    <tr><th>Fecha y hora</th><td>${r.fecha} · ${r.hora}</td></tr>
+    <tr><th>ID de vehículo</th><td>${r.vehiculo}</td></tr>
+    <tr><th>Centro de costo</th><td>${r.centro||'—'}</td></tr>
+    <tr><th>Nombre del piloto</th><td>${r.piloto}</td></tr>
+    <tr><th>Galones despachados</th><td>${fmt(r.galones,2)}</td></tr>
+    <tr><th>Kilometraje del vehículo</th><td>${fmt(r.km,0)}</td></tr>
+    <tr><th>Horómetro inicial / final</th><td>${fmt(r.horoIni,2)} / ${fmt(r.horoFin,2)}</td></tr>
+    <tr><th>Galones según bomba</th><td>${fmt(r.horoDif,2)}</td></tr>
+    <tr><th>Autorizado por</th><td>${r.autorizado||'—'}</td></tr>
+    <tr><th>Observaciones</th><td>${r.obs||'—'}</td></tr>
+  </table>
+  <div class="firmas">
+    ${f(r.firmaRecibe,'Quien recibe',r.nRecibe)}
+    ${f(r.firmaDespacha,'Quien despacha',r.nDespacha)}
+    ${f(r.firmaCos,'COB',r.nCos)}
+  </div>
+  </body></html>`);
+  w.document.close();
+  setTimeout(()=>w.print(),400);
+}
+
+/* ================= Exportar ================= */
+function exportarExcel(){
+  const lista=filtrados();
+  if(!lista.length){aviso('No hay despachos para exportar','mal');return;}
+  if(typeof XLSX==='undefined'){exportarCSV(lista);return;}
+
+  const filas=lista.slice().sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora)).map(r=>({
+    'Fecha':r.fecha,'Hora':r.hora,'No. ruta':r.ruta,'ID vehículo':r.vehiculo,
+    'Centro de costo':r.centro,'Combustible':r.combustible,'Nombre piloto':r.piloto,
+    'Galones despachados':r.galones,'Kilometraje':r.km,
+    'Horómetro inicial':r.horoIni,'Horómetro final':r.horoFin,'Galones bomba':r.horoDif,
+    'Nombre quien recibe':r.nRecibe,'Firma recibe':r.firmaRecibe?'Firmado':'Sin firma',
+    'Nombre quien despacha':r.nDespacha,'Firma despacha':r.firmaDespacha?'Firmado':'Sin firma',
+    'Nombre COB':r.nCos,'Firma COB':r.firmaCos?'Firmado':'Sin firma',
+    'Autorizado por':r.autorizado,'Observaciones':r.obs
+  }));
+  const h1=XLSX.utils.json_to_sheet(filas);
+  h1['!cols']=[{wch:11},{wch:7},{wch:9},{wch:13},{wch:16},{wch:13},{wch:26},{wch:19},{wch:12},
+    {wch:16},{wch:15},{wch:13},{wch:24},{wch:12},{wch:24},{wch:13},{wch:22},{wch:11},{wch:22},{wch:28}];
+  h1['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:filas.length,c:19}})};
+  h1['!freeze']={xSplit:0,ySplit:1};
+
+  // Resumen por vehículo
+  const porVeh={};
+  lista.forEach(r=>{
+    const k=r.vehiculo;
+    if(!porVeh[k])porVeh[k]={'ID vehículo':k,'Despachos':0,'Galones totales':0,'Km mínimo':r.km,'Km máximo':r.km};
+    porVeh[k]['Despachos']++;porVeh[k]['Galones totales']+=r.galones;
+    porVeh[k]['Km mínimo']=Math.min(porVeh[k]['Km mínimo'],r.km);
+    porVeh[k]['Km máximo']=Math.max(porVeh[k]['Km máximo'],r.km);
+  });
+  const resumen=Object.values(porVeh).map(v=>({...v,
+    'Km recorridos':v['Km máximo']-v['Km mínimo'],
+    'Km por galón':v['Galones totales']?+((v['Km máximo']-v['Km mínimo'])/v['Galones totales']).toFixed(2):0
+  })).sort((a,b)=>b['Galones totales']-a['Galones totales']);
+  const h2=XLSX.utils.json_to_sheet(resumen);
+  h2['!cols']=[{wch:14},{wch:11},{wch:16},{wch:12},{wch:12},{wch:15},{wch:14}];
+
+  const libro=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(libro,h1,'Despachos');
+  XLSX.utils.book_append_sheet(libro,h2,'Resumen por vehículo');
+  const per=lista[0].fecha.slice(0,7);
+  XLSX.writeFile(libro,'Despacho_Diesel_Cocales_'+per+'.xlsx');
+  aviso(filas.length+' despachos exportados a Excel','ok');
+}
+function exportarCSV(lista){
+  const cab=['Fecha','Hora','No. ruta','ID vehículo','Centro de costo','Combustible','Nombre piloto',
+    'Galones despachados','Kilometraje','Horómetro inicial','Horómetro final','Galones bomba',
+    'Nombre quien recibe','Firma recibe','Nombre quien despacha','Firma despacha','Nombre COB','Firma COB',
+    'Autorizado por','Observaciones'];
+  const esc=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  const cuerpo=lista.map(r=>[r.fecha,r.hora,r.ruta,r.vehiculo,r.centro,r.combustible,r.piloto,r.galones,r.km,
+    r.horoIni,r.horoFin,r.horoDif,r.nRecibe,r.firmaRecibe?'Firmado':'Sin firma',r.nDespacha,
+    r.firmaDespacha?'Firmado':'Sin firma',r.nCos,r.firmaCos?'Firmado':'Sin firma',r.autorizado,r.obs].map(esc).join(';'));
+  descargar('\uFEFF'+[cab.map(esc).join(';')].concat(cuerpo).join('\n'),
+    'Despacho_Diesel_Cocales.csv','text/csv;charset=utf-8');
+  aviso('Exportado en CSV (ábralo con Excel)','ok');
+}
+function descargar(txt,nombre,tipo){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([txt],{type:tipo}));
+  a.download=nombre;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+}
+function exportarRespaldo(){
+  if(!registros.length){aviso('No hay nada que respaldar','mal');return;}
+  descargar(JSON.stringify(registros),'Respaldo_Despacho_Diesel_'+hoyISO()+'.json','application/json');
+  aviso('Respaldo descargado. Guárdelo en la nube.','ok');
+}
+function importarRespaldo(){
+  const inp=document.createElement('input');inp.type='file';inp.accept='.json';
+  inp.onchange=e=>{
+    const f=e.target.files[0];if(!f)return;
+    const lector=new FileReader();
+    lector.onload=ev=>{
+      try{
+        const datos=JSON.parse(ev.target.result);
+        if(!Array.isArray(datos))throw 0;
+        const ids=new Set(registros.map(r=>r.id));
+        const nuevos=datos.filter(r=>!ids.has(r.id));
+        registros=registros.concat(nuevos);persistir();pintarHistorial();actualizarContador();
+        aviso(nuevos.length+' despachos agregados desde el respaldo','ok');
+      }catch(err){aviso('El archivo no es un respaldo válido','mal');}
+    };
+    lector.readAsText(f);
+  };
+  inp.click();
+}
+function menu(){
+  const op=prompt('Escriba una opción:\n\n1 · Exportar a Excel\n2 · Sincronizar todo con Google Sheets\n3 · Descargar respaldo (.json)\n4 · Cargar respaldo (.json)\n5 · Borrar todos los despachos');
+  if(op==='1')exportarExcel();
+  else if(op==='2'){aviso('Sincronizando con Google Sheets...','');sincronizarPendientes();}
+  else if(op==='3')exportarRespaldo();
+  else if(op==='4')importarRespaldo();
+  else if(op==='5'){
+    if(confirm('Se eliminarán TODOS los despachos guardados localmente. ¿Continuar?')&&
+       confirm('Confirme otra vez. Descargue antes un respaldo si lo necesita.')){
+      registros=[];persistir();pintarHistorial();actualizarContador();aviso('Registros eliminados');
+    }
+  }
+}
+
+/* ================= Inicio ================= */
+function actualizarContador(){
+  const h=hoyISO();
+  $('galonesHoy').textContent=fmt(registros.filter(r=>r.fecha===h).reduce((s,r)=>s+r.galones,0),1);
+}
+function calcularBomba(){
+  const d=num($('horoFin').value)-num($('horoIni').value);
+  $('horoDif').value=fmt(d,2);
+}
+['horoIni','horoFin'].forEach(id=>$(id).addEventListener('input',calcularBomba));
+
+
+function ejemplos(){
+  const f=n=>{const d=new Date(Date.now()-n*86400000);
+    return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);};
+  const F1="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCACCAZADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD06iiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAoqC+uksbG4vJQxjt4mlYKOSFGTj34ryyK/1/T9IsfFlzrNxcJPeFTZlzsZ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", F2="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCACCAZADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD06iiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACisseI9Ea8t7SPVbWSa4YrGscgcE+hI4BPbOM9qd4g1mDQdImv7hd+zCpGGAMjHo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", F3="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCACCAZADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD06iiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKgvby3sLOW7vJlhgiXc7t0H+J9u9Zuv8AiSy0NVik3T30q/6PaRAl5STgDgcAnufQ4yRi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";
+  return [
+   {id:1,fecha:f(2),hora:'06:40',ruta:'',vehiculo:'P-568KXY',centro:'G001040518',combustible:'Diésel',
+    piloto:'Piloto de ejemplo',galones:16,km:86740,horoIni:196709,horoFin:196725,horoDif:16,
+    nRecibe:'Piloto de ejemplo',nDespacha:'Despachador de ejemplo',nCos:'Franklin Ramírez',
+    autorizado:'Franklin Ramírez',obs:'Registro de muestra',firmaRecibe:F1,firmaDespacha:F2,firmaCos:F3},
+   {id:2,fecha:f(1),hora:'13:15',ruta:'',vehiculo:'P-944KLZ',centro:'777',combustible:'Diésel',
+    piloto:'Piloto de ejemplo',galones:10,km:106642,horoIni:197334,horoFin:197344,horoDif:10,
+    nRecibe:'Piloto de ejemplo',nDespacha:'Despachador de ejemplo',nCos:'Franklin Ramírez',
+    autorizado:'',obs:'',firmaRecibe:F2,firmaDespacha:F1,firmaCos:F3},
+   {id:3,fecha:f(0),hora:'09:05',ruta:'',vehiculo:'C-4521',centro:'G001040518',combustible:'Diésel',
+    piloto:'Piloto de ejemplo',galones:18.5,km:54210,horoIni:197344,horoFin:197362.5,horoDif:18.5,
+    nRecibe:'Piloto de ejemplo',nDespacha:'Despachador de ejemplo',nCos:'Franklin Ramírez',
+    autorizado:'',obs:'',firmaRecibe:F3,firmaDespacha:F2,firmaCos:F1}
+  ];
+}
+cargar();
+if(!registros.length){registros=ejemplos();persistir();}
+$('fecha').value=hoyISO();
+$('hora').value=horaAhora();
+const primerDia=hoyISO().slice(0,8)+'01';
+$('fDesde').value=primerDia;$('fHasta').value=hoyISO();
+iniciarFirma('recibe','cRecibe','fRecibe');
+iniciarFirma('despacha','cDespacha','fDespacha');
+iniciarFirma('cos','cCos','fCos');
+actualizarContador();
+</script>
+</body>
+</html>
